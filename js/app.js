@@ -194,8 +194,8 @@ function heroIntro() {
   const word = "Дослівно";
   const title = h("h1.intro__title", { "aria-label": word }, [...word].map((ch, i) => h("span.intro__ch", { style: { "--i": i }, "aria-hidden": "true" }, ch)),
     h("span.intro__line", { "aria-hidden": "true", html: '<svg viewBox="0 0 300 24" preserveAspectRatio="none"><path d="M4 16 C 60 4, 120 22, 180 10 S 270 6, 296 14" /></svg>' }));
-  const words = ["звуки", "слова", "речення", "тексти", "граючи"];
-  const ticker = h("p.intro__tick", "Вчимо ", h("span.intro__slot", h("span.intro__reel", [...words, words[0]].map((w) => h("span", w)))));
+  const words = ["звуки", "слова", "речення", "тексти"];
+  const ticker = h("p.intro__tick", "Вивчаємо ", h("span.intro__slot", h("span.intro__reel", [...words, words[0]].map((w) => h("span", w)))));
   const chips = h("div.intro__chips", [["📚", "Теорія за підручником"], ["⚡", "Миттєва перевірка"], ["🏫", "3D-школа для класу"], ["💎", "Складніші рівні"]]
     .map(([ic, t], i) => h("span.intro__chip", { style: { "--i": i } }, h("b", ic), t)));
   const hero = h("section.intro",
