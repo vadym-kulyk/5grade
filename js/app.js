@@ -173,16 +173,46 @@ function loginPage() {
   }
 
   mount(h("main.login",
-    h("div.login__box",
-      wordmark(".wordmark--big"),
-      h("h1.login__title", "Українська мова, 5 клас"),
-      h("p.lead", "Теорія за підручником, завдання з перевіркою і спільна 3D-школа для класу."),
+    heroIntro(),
+    h("div.login__box#login",
+      h("h2.login__title", "Увійди в свій клас"),
       h("div.login__panel",
         h("p.login__step", "Твій клас"), tabs,
         h("p.login__step", "Знайди своє ім’я"), list, area),
       h("div.login__qr", h("img", { src: "assets/qr.png", alt: "QR-код", width: 150, height: 150 }), h("p.note", "Щоб відкрити на телефоні, наведи камеру на код")),
       h("a.teacherlink", { href: "#/teacher" }, "Вхід для вчителя"))));
   drawNames();
+}
+// ✨ Привітання: світні плями, літери в кількох шарах глибини (рух за курсором), назва «пишеться», слова перегортаються
+function heroIntro() {
+  const LETTERS = "АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ";
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const letters = h("div.intro__letters", Array.from({ length: 26 }, (_, i) => {
+    const z = [0.35, 0.65, 1][i % 3]; // шар глибини: далекі — дрібніші, бліді й повільніші
+    return h("span.intro__l", { style: { "--x": `${rnd(2, 96)}%`, "--y": `${rnd(4, 92)}%`, "--z": z, "--d": `${rnd(-12, 0)}s`, "--t": `${rnd(10, 18) / z}s`, "--r": `${rnd(-30, 30)}deg` } }, LETTERS[Math.floor(Math.random() * LETTERS.length)]);
+  }));
+  const word = "Дослівно";
+  const title = h("h1.intro__title", { "aria-label": word }, [...word].map((ch, i) => h("span.intro__ch", { style: { "--i": i }, "aria-hidden": "true" }, ch)),
+    h("span.intro__line", { "aria-hidden": "true", html: '<svg viewBox="0 0 300 24" preserveAspectRatio="none"><path d="M4 16 C 60 4, 120 22, 180 10 S 270 6, 296 14" /></svg>' }));
+  const words = ["звуки", "слова", "речення", "тексти", "граючи"];
+  const ticker = h("p.intro__tick", "Вчимо ", h("span.intro__slot", h("span.intro__reel", [...words, words[0]].map((w) => h("span", w)))));
+  const chips = h("div.intro__chips", [["📚", "Теорія за підручником"], ["⚡", "Миттєва перевірка"], ["🏫", "3D-школа для класу"], ["💎", "Складніші рівні"]]
+    .map(([ic, t], i) => h("span.intro__chip", { style: { "--i": i } }, h("b", ic), t)));
+  const hero = h("section.intro",
+    h("div.intro__mesh", h("i"), h("i"), h("i"), h("i")),
+    letters,
+    h("div.intro__in",
+      h("p.intro__kicker", "Українська мова · 5 клас"),
+      title, ticker, chips,
+      h("a.intro__cta", { href: "#login", onclick: (e) => { e.preventDefault(); document.getElementById("login")?.scrollIntoView({ behavior: "smooth" }); } }, "Увійти", h("span", "↓"))),
+    h("div.intro__scroll", { "aria-hidden": "true" }, h("i")));
+  // паралакс: літери й плями зсуваються за курсором/пальцем — далекі менше, близькі більше
+  hero.addEventListener("pointermove", (e) => {
+    const r = hero.getBoundingClientRect();
+    hero.style.setProperty("--mx", ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+    hero.style.setProperty("--my", ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+  });
+  return hero;
 }
 function pinInput(ph = "PIN") {
   const i = h("input.input.input--pin", { type: "password", inputmode: "numeric", maxlength: 4, placeholder: ph, autocomplete: "off" });
