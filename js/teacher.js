@@ -9,9 +9,10 @@ import { QUEST, questId } from "../content/quest/halloween.js";
 import { previewView, liveView, startTeacherLive, stageBar, boardView, monitoringView, awayFmt, awayDetail } from "./teacher-extra.js";
 import { monWorks } from "../content/monitoring/index.js";
 import { detailView, focusDetail } from "./teacher-detail.js";
+import { parentsView } from "./teacher-parents.js";
 
 let data = null;
-let tab = "overview", cls = "all", studentId = null, topicId = null;
+let tab = "overview", cls = "all", studentId = null, topicId = null, parentId = null;
 let stopAuth = null;
 
 export function teacherApp() {
@@ -65,7 +66,7 @@ const ready = () => TOPICS.filter((t) => t.ready);
 const heat = (v) => `hsl(${Math.round(v * 1.1)}, 70%, ${v ? 88 - v * 0.25 : 96}%)`;
 
 function draw() {
-  const tabs = [["overview", "Огляд"], ["attempts", "Спроби"], ["topic", "Тема"], ["mon", "Моніторингові"], ["live", "Питання"], ["preview", "Завдання"], ["board", "Дошка"], ["slow", "Найдовші питання"], ["student", "Учень"], ["detail", "Детально"], ["reports", `⚑ Помилки${Object.keys(data.reports || {}).length ? ` (${Object.keys(data.reports).length})` : ""}`], ["settings", "Налаштування"]];
+  const tabs = [["overview", "Огляд"], ["attempts", "Спроби"], ["topic", "Тема"], ["mon", "Моніторингові"], ["live", "Питання"], ["preview", "Завдання"], ["board", "Дошка"], ["slow", "Найдовші питання"], ["student", "Учень"], ["parents", "👪 Для батьків"], ["detail", "Детально"], ["reports", `⚑ Помилки${Object.keys(data.reports || {}).length ? ` (${Object.keys(data.reports).length})` : ""}`], ["settings", "Налаштування"]];
   mount(
     h("header.topbar.topbar--teacher",
       h("a.topbar__logo", { href: "#/teacher" }, wordmark()),
@@ -75,7 +76,7 @@ function draw() {
         h("button.btn.btn--small", { onclick: async () => { await load(); draw(); toast("Оновлено"); } }, "↻"),
         h("button.btn.btn--small", { onclick: () => logout() }, "Вийти"))),
     stageBar(() => cls),
-    h("main.page.page--wide", { overview, attempts: attemptsView, topic: topicView, mon: () => monitoringView({ students, data, redraw: () => draw(), openStudent: (id) => { studentId = id; tab = "student"; draw(); } }), live: () => liveView({ students, ready }), preview: () => previewView({ ready, getCls: () => cls }), board: () => boardView({ ready, getCls: () => cls }), slow, student: studentView, detail: () => detailView({ students, data, ready, redraw: draw }), reports: reportsView, settings: settingsView }[tab]()));
+    h("main.page.page--wide", { overview, attempts: attemptsView, topic: topicView, mon: () => monitoringView({ students, data, redraw: () => draw(), openStudent: (id) => { studentId = id; tab = "student"; draw(); } }), live: () => liveView({ students, ready }), preview: () => previewView({ ready, getCls: () => cls }), board: () => boardView({ ready, getCls: () => cls }), slow, student: studentView, detail: () => detailView({ students, data, ready, redraw: draw }), parents: () => parentsView({ students, data, getId: () => parentId, setId: (x) => (parentId = x), redraw: () => draw() }), reports: reportsView, settings: settingsView }[tab]()));
 }
 
 // ---------- Огляд ----------
