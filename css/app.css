@@ -1035,7 +1035,7 @@ details.deleted { margin-top: 14px; } details.deleted summary { cursor: pointer;
 .intro__kicker { margin: 0; font-weight: 700; font-size: 13px; letter-spacing: .22em; text-transform: uppercase; color: #c9d3ff; padding: 7px 16px; border-radius: 999px;
   background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .18); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: up .8s cubic-bezier(.2, .8, .2, 1) both; }
 .intro__title { position: relative; margin: 0; font-family: var(--f-hand); font-weight: 700; font-size: clamp(76px, 19vw, 200px); line-height: .9; letter-spacing: 0; color: #fff; perspective: 600px; }
-.intro__ch { display: inline-block; background: linear-gradient(100deg, #fff 30%, #c9f26b 45%, #fff 60%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+.intro__ch { display: inline-block; padding: .2em .14em .25em; margin: -.2em -.14em -.25em; background: linear-gradient(100deg, #fff 30%, #c9f26b 45%, #fff 60%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
   animation: ink .9s cubic-bezier(.2, .9, .2, 1.2) calc(.35s + var(--i) * .08s) both, shine 6s ease-in-out calc(2s + var(--i) * .06s) infinite; text-shadow: 0 0 40px rgba(153, 204, 0, .0); }
 @keyframes ink { from { opacity: 0; transform: translateY(.45em) rotateX(-70deg) scale(.8); filter: blur(12px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes shine { 0%, 70% { background-position: 100% 0; } 100% { background-position: -50% 0; } }
