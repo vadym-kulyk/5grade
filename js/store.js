@@ -3,7 +3,7 @@ import { db, r, ref, update, onValue, off, read, push } from "./fb.js";
 import { ECONOMY, XP, LEVELS_PER_TOPIC } from "./config.js";
 import { topicPct, newBadges, streakUpdate, badgeById, diamondsOf } from "./game.js";
 import { topicById } from "../content/index.js";
-import { toast } from "./ui.js";
+import { toast, today } from "./ui.js";
 
 export const state = { uid: null, user: null, progress: {}, settings: {}, mistakes: {}, teacher: false };
 const subs = [];
@@ -198,7 +198,7 @@ export async function saveSession(s) {
     const mk = `${a.topic}~${a.id}`;
     const m = state.mistakes?.[mk];
     if (!a.ok) upd[`mistakes/${uid}/${mk}`] = { topic: a.topic, id: a.id, box: 0, due: end + 864e5, q: a.q };
-    else if (m && s.type === "review") {
+    else if (m && (s.type === "review" || s.type === "warmup")) {
       if (m.box >= 1) { upd[`mistakes/${uid}/${mk}`] = null; upd[`users/${uid}/reviewFixed`] = (u.reviewFixed || 0) + 1; }
       else upd[`mistakes/${uid}/${mk}`] = { ...m, box: 1, due: end + 7 * 864e5 };
     }
@@ -238,6 +238,15 @@ export async function saveSession(s) {
     const prevKey = s.type === "monitoring" ? `monitoring/${s.monitoringId}` : s.type;
     attemptNo = s.attemptNo || ((u.counters?.[prevKey.replace("/", "_")]) || 0) + 1;
     upd[`users/${uid}/counters/${prevKey.replace("/", "_")}`] = attemptNo;
+    // ☀️ Розминка дня: раз на день бонус і своя серія днів
+    if (s.type === "warmup") {
+      const d = today(), w = u.warm || {};
+      if (w.last !== d) {
+        const streak = w.last === today(end - 864e5) ? (w.streak || 0) + 1 : 1;
+        upd[`users/${uid}/warm`] = { last: d, streak, best: Math.max(w.best || 0, streak) };
+        coinsGain += ECONOMY.warmup; extra.warm = streak;
+      }
+    }
     if (s.type === "monitoring") {
       extra.monitoringPct = Math.round((correct / total) * 100);
       if (correct === total) xpGain += XP.monitoringPerfect;
@@ -271,7 +280,7 @@ export async function saveSession(s) {
   // Почекати, доки локальний стан оновиться, і видати значки
   await new Promise((res) => setTimeout(res, 150));
   const got = await awardBadges(extra);
-  return { ...attempt, streakBonus: st.bonus, streak: st.streak?.count || u.streak?.count || 0, topicNowPerfect, newDiamond, diamonds, badges: got };
+  return { ...attempt, streakBonus: st.bonus, streak: st.streak?.count || u.streak?.count || 0, topicNowPerfect, newDiamond, diamonds, badges: got, warm: extra.warm || 0 };
 }
 
 export async function loadAttempts(uid = state.uid) {

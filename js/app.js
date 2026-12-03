@@ -31,6 +31,7 @@ const routes = [
   [/^#\/topic\/(\w+)$/, (id) => topicPage(id)],
   [/^#\/play\/(\w+)\/(\d)(\/h)?$/, (id, lv, h) => playLevel(id, +lv, !!h)],
   [/^#\/review$/, () => review()],
+  [/^#\/warmup$/, () => warmup()],
   [/^#\/monitoring\/(\w+)$/, (id) => monitoring(id)],
   [/^#\/shop$/, () => shop()],
   [/^#\/profile$/, () => profile()],
@@ -244,6 +245,7 @@ function home() {
           stat("🔥", u.streak?.count || 0, "днів поспіль"), stat("💯", `${o.done}/${o.ready}`, "тем на 100 %"), h("div.stat.stat--gem", h("b.gemstat", gem(20), diamondsOf(p)), h("small", "діамантів")))),
       h("div.hero__ring", ring(o.avg, 120, 12), h("div.note", "середній прогрес"))),
 
+    warmCard(),
     assigned.length || myHard.length ? h("section.card.assign",
       h("h2", "Завдання із саморозвитку"),
       h("div.assign__list",
@@ -437,6 +439,71 @@ function resultPage(res, T, links) {
 }
 
 // ---------- Робота над помилками ----------
+// ☀️ Розминка дня: 5 завдань — помилки до повторення, слабші теми й одне з засвоєної теми
+function warmCard() {
+  const w = state.user.warm || {}, done = w.last === today();
+  const streak = w.last === today() || w.last === today(Date.now() - 864e5) ? w.streak || 0 : 0;
+  return h(`section.card.warm${done ? ".warm--done" : ""}`,
+    h("div.warm__sun", done ? "✅" : "☀️"),
+    h("div.warm__txt",
+      h("h2", done ? "Розминку на сьогодні зроблено!" : "Розминка дня"),
+      h("p.note", done ? `Серія розминок: ${streak} ${streak === 1 ? "день" : streak >= 2 && streak <= 4 ? "дні" : "днів"}. Повертайся завтра 🙂`
+        : `5 завдань на 5 хвилин: повторення помилок і тем, які ще підтягуємо. +${ECONOMY.warmup} 🪙${streak ? ` · серія: ${streak}` : ""}`)),
+    done ? null : h("a.btn.btn--primary.btn--big", { href: "#/warmup" }, "Почати"));
+}
+async function warmup() {
+  page(h("div.loading", "Готую розминку…"));
+  const p = state.progress || {}, picked = [], used = new Set(), rules = {};
+  const cache = {};
+  const T = async (id) => (cache[id] ||= await loadTopic(id));
+  const add = (tk, topic) => { const k = `${topic}~${tk.id}`; if (tk && !used.has(k)) { used.add(k); picked.push({ ...tk, topic }); return true; } return false; };
+  const randomFrom = async (topic, onlyWeak) => {
+    const t = await T(topic); Object.assign(rules, t.rules);
+    const levels = t.levels.map((L, i) => ({ L, n: i + 1 })).filter(({ n }) => !onlyWeak || (p[topic]?.levels?.[n]?.best || 0) < TASKS_PER_LEVEL);
+    const pool = shuffle((levels.length ? levels : t.levels.map((L) => ({ L }))).flatMap(({ L }) => L.tasks));
+    for (const tk of pool) if (add(tk, topic)) return true;
+    return false;
+  };
+  // 1) до 2 помилок, яким пора на повторення (або найближчих)
+  const ms = Object.values(state.mistakes || {}).filter((m) => topicById[m.topic]?.ready).sort((a, b) => a.due - b.due);
+  for (const m of ms) {
+    if (picked.length >= 2) break;
+    const tk = allTasks(await T(m.topic)).find((x) => x.id === m.id);
+    if (tk) { Object.assign(rules, (await T(m.topic)).rules); add(tk, m.topic); }
+  }
+  const ready = TOPICS.filter((t) => t.ready && topicOpen(t.id));
+  const weak = shuffle(ready.filter((t) => { const v = topicPct(p[t.id]); return v > 0 && v < 80; }));
+  const strong = shuffle(ready.filter((t) => topicPct(p[t.id]) >= 80));
+  // 2) слабші теми, 3) одна засвоєна — щоб не забувалось
+  for (const t of weak) { if (picked.length >= 4) break; await randomFrom(t.id, true); }
+  for (const t of strong) { if (await randomFrom(t.id, false)) break; }
+  // 4) добираємо з розпочатих (або перших відкритих) тем
+  const rest = shuffle(ready.filter((t) => topicPct(p[t.id]) > 0));
+  for (const t of [...rest, ...ready]) { if (picked.length >= 5) break; await randomFrom(t.id, false); }
+  const tasks = picked.slice(0, 5);
+  if (!tasks.length) return page(h("a.back", { href: "#/" }, "← На головну"), h("section.card.center", h("h1", "Розминка поки недоступна"), h("p", "Учитель ще не відкрив жодної теми.")));
+  const slot = `warm_${today()}`, old = await resumable(slot);
+  // продовження: відновлюємо ті самі завдання за збереженим порядком
+  let list = tasks, go_on = false;
+  if (old) {
+    const all = await Promise.all(old.rec.order.map(async (k) => { const [tp, id] = k.split("~"); const tk = topicById[tp]?.ready ? allTasks(await T(tp)).find((x) => x.id === id) : null; if (tk) Object.assign(rules, (await T(tp)).rules); return tk && { ...tk, topic: tp }; }));
+    if (all.every(Boolean)) { list = all; go_on = true; }
+  }
+  const live = { type: "warmup", title: "Розминка дня", planned: list.length, slot, order: list.map((x) => `${x.topic}~${x.id}`), ...(go_on ? { key: old.key, attemptNo: old.rec.attemptNo } : {}) };
+  runQuiz({
+    title: "☀️ Розминка дня", subtitle: `${list.length} завдань`, type: "warmup", rules, tasks: list, theory: loadTopic,
+    resume: go_on ? { answers: old.rec.answers, start: old.rec.start } : null,
+    exit: () => go("#/"),
+    onAnswer: (answers, start) => liveAttempt(Object.assign(live, { answers, start })),
+    onFinish: async (answers, start) => {
+      mount(h("div.loading", "Зберігаю…"));
+      const res = await saveSession(Object.assign(live, { answers, start }));
+      if (res.warm) toast(`☀️ Розминку зроблено! +${ECONOMY.warmup} 🪙 · серія: ${res.warm}`, "win", 5000);
+      resultPage(res, null, { back: "#/" });
+    },
+  });
+}
+
 async function review() {
   const due = Object.values(state.mistakes || {}).filter((m) => m.due <= Date.now()).slice(0, 15);
   // Завдання, якого вже немає в темі (його переписали), просто прибираємо зі списку повторення

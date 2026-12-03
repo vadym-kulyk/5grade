@@ -1169,3 +1169,15 @@ details.deleted { margin-top: 14px; } details.deleted summary { cursor: pointer;
   .pr-rank__bar i, .pr-topic__bar i { width: var(--w); transition: none; }
   .pr-card, .pr-kpi { break-inside: avoid; }
 }
+
+/* ☀️ Розминка дня на головній */
+.warm { display: flex; align-items: center; gap: 18px; background: linear-gradient(120deg, #fff7d1, #fffdf2 60%, #eef9d8); border-color: #f2df8a; }
+.warm__sun { font-size: 46px; line-height: 1; animation: warmsun 6s linear infinite; }
+.warm--done .warm__sun { animation: none; }
+.warm__txt { flex: 1; min-width: 0; }
+.warm__txt h2 { margin: 0 0 2px; }
+.warm__txt p { margin: 0; }
+.warm--done { background: linear-gradient(120deg, #eaf7da, #f7fdf0); border-color: #cde6a8; }
+@keyframes warmsun { to { transform: rotate(360deg); } }
+@media (max-width: 600px) { .warm { flex-wrap: wrap; } .warm .btn { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .warm__sun { animation: none; } }

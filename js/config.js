@@ -20,6 +20,7 @@ export const CLASSES = ["5S", "5L"];
 export const STUDENT_DOMAIN = "ukr5.local";
 
 export const ECONOMY = {
+  warmup: 20,          // ☀️ розминка дня (раз на день)
   firstSolve: 15,      // правильна відповідь на завдання, яке учень бачить уперше
   solve: 10,           // правильна відповідь на завдання, яке раніше не вдавалося
   repeatSolve: 2,      // повторне розв’язання вже зарахованого завдання
