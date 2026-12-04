@@ -553,10 +553,10 @@ function addHat(head, style) {
   switch (style) {
     case "cap": add(box(0.62, 0.16, 0.62, mat("#c13f2c")), 0, 0.33, 0); add(box(0.5, 0.04, 0.3, mat("#c13f2c")), 0, 0.27, 0.42); break;
     case "beanie": add(box(0.62, 0.24, 0.62, mat("#9d6bdb")), 0, 0.34, 0); add(new THREE.Mesh(new THREE.SphereGeometry(0.09), mat("#f7c915")), 0, 0.52, 0); break;
-    case "beret": { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.34, 0.1, 12), mat("#c13f2c")); b.rotation.z = 0.2; add(b, 0.05, 0.33, 0); break; }
-    case "headphones": add(box(0.66, 0.06, 0.14, mat("#2a2733")), 0, 0.32, 0); add(box(0.08, 0.22, 0.22, mat("#99cc00")), -0.32, 0.05, 0); add(box(0.08, 0.22, 0.22, mat("#99cc00")), 0.32, 0.05, 0); break;
+    case "beret": { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.4, 0.12, 16), mat("#c13f2c")); b.rotation.z = -0.08; add(b, 0.04, 0.41, 0); add(box(0.05, 0.06, 0.05, mat("#c13f2c")), 0.02, 0.5, 0); break; }
+    case "headphones": add(box(0.76, 0.06, 0.12, mat("#2a2733")), 0, 0.42, 0); for (const x of [-0.36, 0.36]) { add(box(0.05, 0.36, 0.08, mat("#2a2733")), x, 0.25, 0); add(box(0.1, 0.24, 0.22, mat("#99cc00")), x, 0.05, 0); } break;
     case "party": { const c = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.45, 12), mat("#f7c915")); c.rotation.z = -0.15; add(c, 0.04, 0.5, 0); break; }
-    case "bandana": add(box(0.6, 0.12, 0.6, mat("#c13f2c")), 0, 0.24, 0); add(box(0.12, 0.12, 0.2, mat("#c13f2c")), 0, 0.2, -0.36); break;
+    case "bandana": add(box(0.66, 0.13, 0.66, mat("#c13f2c")), 0, 0.29, 0); add(box(0.12, 0.12, 0.16, mat("#c13f2c")), 0, 0.25, -0.38); break;
     case "vinok": {
       const cols = ["#e2445c", "#f7c915", "#9d6bdb", "#58b4f0", "#ffffff", "#99cc00"];
       for (let i = 0; i < 12; i++) { const ang = (i / 12) * Math.PI * 2; add(new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), mat(cols[i % cols.length])), Math.cos(ang) * 0.32, 0.3, Math.sin(ang) * 0.32); }
@@ -564,7 +564,7 @@ function addHat(head, style) {
       break;
     }
     case "kozak": add(new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.32, 12), mat("#2a2420")), 0, 0.42, 0); { const t = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.3, 8), mat("#b8323a")); t.rotation.z = 1.2; add(t, -0.25, 0.55, 0); } break;
-    case "wizard": add(new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.04, 16), mat("#3a2a6b")), 0, 0.3, 0); add(new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.7, 12), mat("#3a2a6b")), 0, 0.66, 0); add(box(0.1, 0.1, 0.02, mat("#f7c915")), 0.05, 0.55, 0.22); break;
+    case "wizard": add(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 16), mat("#3a2a6b")), 0, 0.385, 0); add(new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.7, 12), mat("#3a2a6b")), 0, 0.76, 0); { const st = box(0.1, 0.1, 0.02, mat("#f7c915")); st.rotation.x = -0.45; add(st, 0.05, 0.62, 0.24); } break;
     case "helmet": add(box(0.66, 0.66, 0.66, mat("#b9bcc7")), 0, 0.03, 0); add(box(0.5, 0.06, 0.02, mat("#1e1b26")), 0, 0.05, 0.34); add(box(0.08, 0.3, 0.3, mat("#c13f2c")), 0, 0.45, -0.05); break;
     case "pumpkin-head": {
       const t = canvasTex(64, 64, (c) => { c.fillStyle = "#ff7a1a"; c.fillRect(0, 0, 64, 64); c.fillStyle = "#ffd54a"; for (const x of [18, 46]) { c.beginPath(); c.moveTo(x - 9, 30); c.lineTo(x, 15); c.lineTo(x + 9, 30); c.fill(); } c.beginPath(); c.moveTo(12, 40); for (let k = 0; k <= 8; k++) c.lineTo(12 + k * 5, k % 2 ? 54 : 44); c.lineTo(52, 40); c.fill(); });
@@ -574,20 +574,20 @@ function addHat(head, style) {
       add(box(0.08, 0.16, 0.08, mat("#3f7a16")), 0, 0.42, 0); break;
     }
     case "pumpkin": add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8).scale(1.2, 0.8, 1.2), mat("#ff7a1a")), 0.08, 0.38, 0); add(box(0.04, 0.1, 0.04, mat("#3f7a16")), 0.08, 0.53, 0); break;
-    case "witch": add(new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.04, 18), mat("#2a1f3d")), 0, 0.3, 0); add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.08, 14), mat("#ff7a1a")), 0, 0.36, 0); { const c = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.8, 14), mat("#2a1f3d")); c.rotation.z = 0.25; add(c, 0.08, 0.76, 0); } break;
+    case "witch": add(new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.04, 18), mat("#2a1f3d")), 0, 0.385, 0); add(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.08, 14), mat("#ff7a1a")), 0, 0.46, 0); { const c = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.8, 14), mat("#2a1f3d")); c.rotation.z = 0.25; add(c, 0.08, 0.84, 0); } break;
     case "santa": case "elf": {
       const col = style === "santa" ? "#c8102e" : "#2e8b3a", trim = style === "santa" ? "#fbfbfd" : "#c8102e";
-      add(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.12, 16), mat(trim)), 0, 0.31, 0);
-      const c = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.6, 14), mat(col)); c.rotation.z = 0.5; add(c, 0.12, 0.58, -0.04);
-      add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), mat(style === "santa" ? "#fbfbfd" : "#f7c915", { emissive: style === "santa" ? "#000" : "#5a4500" })), 0.36, 0.72, -0.04); break;
+      add(box(0.68, 0.14, 0.68, mat(trim)), 0, 0.36, 0);
+      const c = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.6, 14), mat(col)); c.rotation.z = 0.5; add(c, 0.12, 0.66, -0.04);
+      add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), mat(style === "santa" ? "#fbfbfd" : "#f7c915", { emissive: style === "santa" ? "#000" : "#5a4500" })), 0.36, 0.8, -0.04); break;
     }
-    case "tophat": add(new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.04, 18), mat("#1e1b26")), 0, 0.3, 0); add(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.42, 16), mat("#1e1b26")), 0, 0.53, 0); add(new THREE.Mesh(new THREE.CylinderGeometry(0.265, 0.265, 0.07, 16), mat("#c8102e")), 0, 0.38, 0); break;
-    case "earmuffs": add(box(0.66, 0.05, 0.08, mat("#c8102e")), 0, 0.34, 0); for (const x of [-0.33, 0.33]) add(new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), mat("#fbfbfd")), x, 0.04, 0); break;
+    case "tophat": add(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 18), mat("#1e1b26")), 0, 0.385, 0); add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.42, 16), mat("#1e1b26")), 0, 0.62, 0); add(new THREE.Mesh(new THREE.CylinderGeometry(0.305, 0.305, 0.07, 16), mat("#c8102e")), 0, 0.46, 0); break;
+    case "earmuffs": add(box(0.76, 0.05, 0.08, mat("#c8102e")), 0, 0.41, 0); for (const x of [-0.36, 0.36]) { add(box(0.05, 0.34, 0.06, mat("#c8102e")), x, 0.25, 0); add(new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), mat("#fbfbfd")), x, 0.04, 0); } break;
     case "crown": {
       const m = mat("#f7c915", { emissive: "#6b5300" });
-      add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.14, 10, 1, true), m), 0, 0.36, 0);
-      for (let i = 0; i < 5; i++) { const ang = (i / 5) * Math.PI * 2; add(new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 4), m), Math.cos(ang) * 0.27, 0.5, Math.sin(ang) * 0.27); }
-      add(new THREE.Mesh(new THREE.SphereGeometry(0.05), mat("#e2445c")), 0, 0.38, 0.3);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.14, 10, 1, true), m), 0, 0.44, 0);
+      for (let i = 0; i < 5; i++) { const ang = (i / 5) * Math.PI * 2 + Math.PI / 2; add(new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 4), m), Math.cos(ang) * 0.3, 0.58, Math.sin(ang) * 0.3); }
+      add(new THREE.Mesh(new THREE.SphereGeometry(0.05), mat("#e2445c")), 0, 0.44, 0.33);
       break;
     }
   }
@@ -622,7 +622,7 @@ function addBack(g, style) {
     case "guitar": { const b = new THREE.Group(); b.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.1, 12).rotateX(Math.PI / 2), mat("#b4502a")), 0, -0.2, 0)); b.add(at(box(0.08, 0.6, 0.06, mat("#4a2e1a")), 0, 0.2, 0)); b.rotation.z = 0.6; b.position.set(0, 1.0, -0.26); g.add(b); break; }
     case "shield": add(box(0.5, 0.6, 0.06, mat("#2f4fa0")), 0, 1.05, -0.24); add(box(0.08, 0.4, 0.02, mat("#f7c915")), 0, 1.05, -0.28); add(box(0.3, 0.08, 0.02, mat("#f7c915")), 0, 1.12, -0.28); break;
     case "wings": for (const s of [-1, 1]) { const w = box(0.7, 0.5, 0.04, mat("#ffffff", { emissive: "#333" })); w.position.set(s * 0.45, 1.25, -0.24); w.rotation.z = s * 0.4; w.rotation.y = s * -0.4; g.add(w); } break;
-    case "bag": add(box(0.18, 0.16, 0.08, mat("#f08fc0")), 0.38, 0.78, 0.06); { const st = box(0.03, 0.8, 0.03, mat("#9d6bdb")); st.rotation.z = 0.55; add(st, 0.1, 1.08, 0.18); } break;
+    case "bag": add(box(0.18, 0.16, 0.08, mat("#f08fc0")), 0.2, 0.74, 0.21); { const st = box(0.03, 0.74, 0.02, mat("#9d6bdb")); st.rotation.z = 0.59; add(st, 0, 1.1, 0.18); } break;
     case "unicorn-bag": add(box(0.46, 0.5, 0.18, mat("#fbe3ef")), 0, 1.05, -0.26); add(box(0.3, 0.06, 0.04, mat("#c3a6ef")), 0, 1.2, -0.36); { const h = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.24, 8), mat("#f7c915", { emissive: "#5a4500" })); add(h, 0, 1.42, -0.3); } add(box(0.08, 0.3, 0.06, mat("#c3a6ef")), 0.22, 1.18, -0.3); break;
     case "butterfly": for (const s of [-1, 1]) { const top = box(0.44, 0.38, 0.03, mat(s < 0 ? "#f08fc0" : "#c3a6ef", { transparent: true, opacity: 0.9 })); top.position.set(s * 0.32, 1.3, -0.22); top.rotation.z = s * 0.3; g.add(top); const low = box(0.3, 0.26, 0.03, mat("#8fe3c8", { transparent: true, opacity: 0.9 })); low.position.set(s * 0.26, 0.98, -0.22); low.rotation.z = s * -0.3; g.add(low); } break;
     case "vampire-cape": { const cape = new THREE.Group(); cape.name = "cape"; cape.position.set(0, 1.4, -0.2); cape.add(at(box(0.66, 1.25, 0.04, mat("#1e1b26")), 0, -0.62, 0)); cape.add(at(box(0.6, 1.15, 0.02, mat("#8a1020")), 0, -0.6, 0.03)); g.add(cape); } for (const s of [-1, 1]) { const c = box(0.22, 0.3, 0.04, mat("#1e1b26")); c.rotation.z = s * 0.5; add(c, s * 0.3, 1.5, -0.12); } break;
@@ -725,11 +725,11 @@ function addHairAcc(head, style) {
     case "bow-violet": bow("#9d6bdb", 0, 0.42, -0.12, 1.5); break;
     case "headband": band("#9d6bdb"); break;
     case "flowerband": band("#99cc00"); ["#e2445c", "#f7c915", "#f08fc0", "#58b4f0", "#fff"].forEach((c, i) => add(sph(0.05, c), -0.24 + i * 0.12, 0.43, 0.08)); break;
-    case "clips": for (const [x, y, z] of [[0.24, 0.32, 0.18], [0.29, 0.24, 0.12], [-0.25, 0.3, 0.16]]) add(new THREE.Mesh(new THREE.OctahedronGeometry(0.045), mat("#f7c915", { emissive: "#5a4500" })), x, y, z); break;
+    case "clips": for (const [x, y, z] of [[0.33, 0.22, 0.12], [0.33, 0.1, 0.02], [-0.33, 0.2, 0.08]]) add(new THREE.Mesh(new THREE.OctahedronGeometry(0.045), mat("#f7c915", { emissive: "#5a4500" })), x, y, z); break;
     case "flower": add(sph(0.035, "#f7c915"), 0.31, 0.18, 0.12); for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; add(sph(0.04, "#f08fc0"), 0.33, 0.18 + Math.sin(a) * 0.06, 0.12 + Math.cos(a) * 0.06); } break;
     case "catears": band("#1e1b26"); for (const x of [-0.18, 0.18]) { add(new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.18, 4), mat("#1e1b26")), x, 0.5, 0.04); add(new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.1, 4), mat("#f08fc0")), x, 0.49, 0.08); } break;
     case "bunnyears": band("#f4f1f9"); for (const x of [-0.12, 0.12]) { add(box(0.09, 0.34, 0.05, mat("#f4f1f9")), x, 0.58, 0.02); add(box(0.04, 0.24, 0.02, mat("#f08fc0")), x, 0.58, 0.05); } break;
-    case "ribbons": bow("#f7c915", 0, 0.2, -0.33); add(box(0.05, 0.7, 0.02, mat("#0057b7")), -0.05, -0.18, -0.34); add(box(0.05, 0.7, 0.02, mat("#ffd700")), 0.05, -0.18, -0.34); break;
+    case "ribbons": bow("#f7c915", 0, 0.2, -0.33); add(box(0.05, 0.45, 0.02, mat("#0057b7")), -0.05, -0.05, -0.34); add(box(0.05, 0.45, 0.02, mat("#ffd700")), 0.05, -0.05, -0.34); break;
     case "tiara": { const m = mat("#f7c915", { emissive: "#6b5300" }); add(box(0.5, 0.04, 0.04, m), 0, 0.4, 0.18); for (const [x, h] of [[-0.16, 0.08], [0, 0.14], [0.16, 0.08]]) add(new THREE.Mesh(new THREE.ConeGeometry(0.04, h, 4), m), x, 0.44 + h / 2, 0.18); add(sph(0.035, "#e2445c"), 0, 0.46, 0.21); break; }
     case "horns": band("#8a1020"); for (const x of [-0.18, 0.18]) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.2, 8), mat("#d1102e")); c.rotation.z = -x * 1.5; add(c, x, 0.5, 0.08); } break;
     case "bat-band": band("#1e1b26"); add(box(0.08, 0.08, 0.06, mat("#1e1b26")), 0, 0.46, 0.08); for (const k of [-1, 1]) { const w = box(0.16, 0.07, 0.03, mat("#2a2440")); w.rotation.z = k * 0.3; add(w, k * 0.12, 0.48, 0.08); } break;
@@ -749,7 +749,7 @@ function addEarrings(head, style) {
       case "hoops": { const r = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 6, 16), gold); r.rotation.y = Math.PI / 2; add(r, -0.15); break; }
       case "pearls": add(new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 4), gold), -0.08); add(new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), mat("#fbf7ee")), -0.14); break;
       case "stars": add(new THREE.Mesh(new THREE.OctahedronGeometry(0.05), mat("#f7c915", { emissive: "#5a4500" })), -0.13); break;
-      case "hearts": { const h = box(0.06, 0.06, 0.02, mat("#e2445c")); h.rotation.z = Math.PI / 4; add(h, -0.14); break; }
+      case "hearts": { const h = box(0.02, 0.06, 0.06, mat("#e2445c")); h.rotation.x = Math.PI / 4; add(h, -0.14); break; }
       case "cherries": add(new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), mat("#c8102e")), -0.15, 0.04); add(new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), mat("#c8102e")), -0.15, -0.03); add(box(0.015, 0.07, 0.015, mat("#3f8f3a")), -0.09); break;
     }
   }
@@ -758,15 +758,17 @@ function addEarrings(head, style) {
 function addNeck(g, style) {
   if (style === "none") return;
   const add = (mesh, x, y, z) => g.add(at(mesh, x, y, z));
-  const beads = (c, r, rows) => rows.forEach((dy) => { for (let i = -5; i <= 5; i++) add(new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), mat(c)), i * 0.045, 1.37 - dy - i * i * 0.004, 0.18); });
+  // Намисто звисає дугою «U» від шиї (під головою) до найнижчої точки посередині грудей
+  const arc = (n, w, drop, fn) => { for (let i = 0; i <= n; i++) { const u = (i / n - 0.5) * Math.PI; fn(Math.sin(u) * w, 1.39 - Math.cos(u) * drop, i); } };
+  const beads = (c, r, rows) => rows.forEach(([w, drop]) => arc(12, w, drop, (x, y) => add(new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), mat(c)), x, y, 0.18)));
   switch (style) {
-    case "korali": beads("#c8102e", 0.028, [0, 0.06, 0.12]); break;
-    case "pearls": beads("#fbf7ee", 0.026, [0.02]); break;
+    case "korali": beads("#c8102e", 0.028, [[0.15, 0.08], [0.18, 0.14], [0.21, 0.2]]); break;
+    case "pearls": beads("#fbf7ee", 0.026, [[0.16, 0.13]]); break;
     case "choker": add(box(0.32, 0.04, 0.02, mat("#1e1b26")), 0, 1.38, 0.175); add(new THREE.Mesh(new THREE.OctahedronGeometry(0.03), mat("#9d6bdb")), 0, 1.34, 0.19); break;
-    case "pendant": { const gold = mat("#e8c25a"); for (let i = -4; i <= 4; i++) add(box(0.03, 0.015, 0.01, gold), i * 0.035, 1.38 - i * i * 0.006, 0.176); const h = box(0.07, 0.07, 0.02, mat("#e2445c")); h.rotation.z = Math.PI / 4; add(h, 0, 1.24, 0.185); break; }
+    case "pendant": { const gold = mat("#e8c25a"); arc(14, 0.13, 0.12, (x, y) => add(new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 4), gold), x, y, 0.176)); const h = box(0.07, 0.07, 0.02, mat("#e2445c")); h.rotation.z = Math.PI / 4; add(h, 0, 1.22, 0.185); break; }
     case "scarf": add(box(0.66, 0.14, 0.4, mat("#e2445c")), 0, 1.36, 0); add(box(0.14, 0.4, 0.05, mat("#e2445c")), 0.16, 1.14, 0.2); for (let y = 1.0; y < 1.3; y += 0.08) add(box(0.145, 0.03, 0.055, mat("#fff")), 0.16, y, 0.2); break;
     case "bell": add(box(0.34, 0.05, 0.03, mat("#c8102e")), 0, 1.37, 0.175); add(new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), mat("#f7c915", { emissive: "#4a3800" })), 0, 1.3, 0.2); break;
-    case "garland": { const cols = ["#e2445c", "#f7c915", "#58b4f0", "#99cc00", "#b06bff"]; for (let i = -5; i <= 5; i++) add(new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: cols[(i + 5) % 5] })), i * 0.045, 1.36 - i * i * 0.005, 0.18); break; }
+    case "garland": { const cols = ["#e2445c", "#f7c915", "#58b4f0", "#99cc00", "#b06bff"]; arc(10, 0.17, 0.15, (x, y, i) => add(new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({ color: cols[i % 5] })), x, y, 0.18)); break; }
     case "xmasscarf": add(box(0.66, 0.14, 0.4, mat("#c8102e")), 0, 1.36, 0); add(box(0.14, 0.42, 0.05, mat("#c8102e")), -0.16, 1.13, 0.2); for (let y = 0.96; y < 1.32; y += 0.09) add(box(0.145, 0.035, 0.055, mat("#fbfbfd")), -0.16, y, 0.2); break;
     case "bowtie": { const m = mat("#9d6bdb"); for (const k of [-1, 1]) { const w = box(0.1, 0.08, 0.04, m); w.rotation.z = k * 0.3; add(w, k * 0.06, 1.33, 0.19); } add(box(0.04, 0.05, 0.05, m), 0, 1.33, 0.19); break; }
     case "medal": { for (const [x, c, r] of [[-0.05, "#0057b7", 0.35], [0.05, "#ffd700", -0.35]]) { const s = box(0.05, 0.22, 0.01, mat(c)); s.rotation.z = r; add(s, x, 1.28, 0.178); } add(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 16).rotateX(Math.PI / 2), mat("#e8c25a", { emissive: "#4a3800" })), 0, 1.13, 0.19); break; }
