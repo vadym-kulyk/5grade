@@ -910,7 +910,10 @@ details.deleted { margin-top: 14px; } details.deleted summary { cursor: pointer;
 .jumpbtn, .snowbtn { position: absolute; right: 16px; z-index: 6; width: 64px; height: 64px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .92); box-shadow: 0 4px 14px rgba(0, 0, 0, .2); font-size: 26px; font-weight: 800; display: none; place-items: center; touch-action: none; }
 .jumpbtn small, .snowbtn small { display: block; font-size: 10px; font-weight: 600; margin-top: -4px; }
 .jumpbtn { bottom: 190px; width: 88px; height: 88px; font-size: 34px; } .snowbtn { bottom: 290px; }
-@media (hover: none) { .jumpbtn, .snowbtn { display: grid; } }
+/* Кнопки стрибка й сніжки — там само, де джойстик: на сенсорних екранах (і на планшеті з мишкою/клавіатурою) */
+@media (hover: none), (pointer: coarse), (any-pointer: coarse), (max-width: 700px) { .jumpbtn, .snowbtn { display: grid; } }
+.world.touch .stick, .world.touch .jumpbtn, .world.touch .snowbtn { display: grid; }
+.world.touch .padbtn { display: inline-flex; }
 .snowbtn { display: grid; }
 @media (hover: hover) { .snowbtn { bottom: 140px; width: 56px; height: 56px; } }
 .cpbtn { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); z-index: 6; display: none; }

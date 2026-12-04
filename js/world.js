@@ -109,6 +109,11 @@ export function openWorld(state) {
       chatBox),
     stick,
     h("div.world__help", "WASD / стрілки — ходити · пробіл — стрибок · E — двері й ігри · Q — сніжка · тягни мишкою — повертати камеру · на телефоні — джойстик ліворуч")));
+  // Сенсорний екран (навіть якщо є мишка чи клавіатура) — показуємо джойстик і кнопку стрибка
+  const worldEl = document.querySelector(".world");
+  const markTouch = () => worldEl?.classList.add("touch");
+  if (navigator.maxTouchPoints > 0) markTouch();
+  worldEl?.addEventListener("touchstart", markTouch, { once: true, passive: true });
 
   // ---------- Сцена ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true });
