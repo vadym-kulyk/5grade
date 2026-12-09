@@ -35,8 +35,8 @@ export function buildWinter(scene, solids, labelSprite) {
   const snowman = (x, z, s = 1) => {
     const g = new THREE.Group(); const w = M("#fbfdff");
     for (const [y, r] of [[0.7, 0.75], [1.75, 0.55], [2.6, 0.4]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), w); b.position.y = y; g.add(b); }
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.4, 8), M("#ff7a1a")); nose.rotation.x = Math.PI / 2; nose.position.set(0, 2.6, 0.45); g.add(nose);
-    for (const x of [-0.14, 0.14]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.05), M("#23262d")); e.position.set(x, 2.72, 0.35); g.add(e); }
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.6, 10), M("#ff7a1a")); nose.rotation.x = Math.PI / 2 + 0.12; nose.position.set(0, 2.56, 0.64); g.add(nose); // морквина: основа в голові, кінчик стирчить
+    for (const x of [-0.14, 0.14]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.05), M("#23262d")); e.position.set(x, 2.72, 0.36); g.add(e); }
     const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.5, 12), M("#23262d")); hat.position.y = 3.15; g.add(hat);
     const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.1, 8, 16), M("#d9342b")); scarf.rotation.x = Math.PI / 2; scarf.position.y = 2.25; g.add(scarf);
     g.scale.setScalar(s); g.position.set(x, 0, z); g.rotation.y = Math.random() * 6; scene.add(g);

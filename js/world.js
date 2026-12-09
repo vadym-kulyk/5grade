@@ -1,6 +1,6 @@
 // Спільна 3D-школа: учні бачать одне одного й ходять коридорами. Кожні двері — майбутня гра з теми.
 import * as THREE from "three";
-import { h, mount, toast, modal } from "./ui.js";
+import { h, mount, toast, modal, today } from "./ui.js";
 import { r, set, push, onValue, off, onDisconnect, remove, query, limitToLast, update, ref, db } from "./fb.js";
 import { buildAvatar, petFollower, buildSleigh, santaDressed, SLEIGH_NEEDS, itemById } from "./avatar.js";
 import { awardBadges, owns } from "./store.js";
@@ -12,6 +12,7 @@ import { buildOutdoor, labelSprite, LAKES } from "./outdoor.js";
 import { recordBoard, rink, snowFight, openAdvent, openTame, giftPile, fmtT } from "./fun.js";
 import { buildWinter, hallTree, snowballs, sledModel } from "./winter.js";
 import { buildParkour } from "./parkour.js";
+import { buildTower, BOOSTS, TOWER_PRIZE, TOWER_PRIZES_PER_DAY } from "./tower.js";
 import { buildBigHill, buildBigRink, BIG } from "./bigfun.js";
 import { buildVillage, HOUSE_PRICE, WALLS, ROOFS, FURN, canPlace } from "./houses.js";
 import { mergeStatic } from "./merge.js";
@@ -94,13 +95,14 @@ export function openWorld(state) {
   const padUi = padLayout(stick, jumpBtn);
   const houseBar = h("div.housebar");
   const timerEl = h("div.world__timer");
+  const towerEl = h("div.world__timer.world__timer--tower");
   const zoomGuard = guardZoom();
   mount(h("div.world",
     canvasWrap,
     h("div.world__top",
       h("div.row.gap", h("a.btn.btn--small", { href: "#/" }, "← Вийти зі школи"), h("a.btn.btn--small", { href: "#/shop" }, "👕 Персонаж")),
       h("div.row.gap", flyBtn, padUi.btn), online),
-    flyPad, jumpBtn, snowBtn, cpBtn, houseBar, timerEl,
+    flyPad, jumpBtn, snowBtn, cpBtn, houseBar, timerEl, towerEl,
     h("div.frost"),
     prompt,
     h("div.world__bottom",
@@ -152,6 +154,8 @@ export function openWorld(state) {
     doors.push({ x: 20, z: 66.6, r: 2.6, floor: 0, label: "⛄ Сніговик зі слів", sub: "Натисни E — зліпи сніговика з префікса, кореня й суфікса", game: "snowman" });
   }
   const parkour = buildParkour(scene, solids, labelSprite);
+  const tower = buildTower(scene, solids, labelSprite);
+  doors.push({ x: tower.shopPos.x, z: tower.shopPos.z + 1.4, r: 2.6, floor: 0, label: "🛒 Посилення для вежі", sub: "Натисни E — купи посилення до кінця цієї вежі", act: () => openBoosts() });
   const village = buildVillage(scene, solids, labelSprite);
   const sb = snowballs(scene);
   const hwTick = HW ? decorateHalloween(scene, doors.filter((d) => !d.floor && !d.stairs)) : null;
@@ -245,7 +249,7 @@ export function openWorld(state) {
     me.fly = !me.fly; me.jumping = false;
     flyBtn.textContent = me.fly ? "🛬 Приземлитися" : `${flyIcon} Летіти`;
     flyPad.classList.toggle("on", me.fly);
-    if (me.fly && parkour.zone(me.x, me.z)) { me.fly = false; flyBtn.textContent = `${flyIcon} Летіти`; flyPad.classList.remove("on"); return toast("❄️ Біля Крижаної вежі літати не можна — тільки стрибати!", "warn", 3500); }
+    if (me.fly && (parkour.zone(me.x, me.z) || tower.zone(me.x, me.z))) { me.fly = false; flyBtn.textContent = `${flyIcon} Летіти`; flyPad.classList.remove("on"); return toast("❄️ Біля Крижаної вежі літати не можна — тільки стрибати!", "warn", 3500); }
     if (me.fly) { me.y = Math.max(me.y, me.sup + 1.2); toast(`Пробіл / ⬆️ — вгору, C / ⬇️ — вниз, WASD — у будь-який бік, F — приземлитися. Висота до ${flyCfg.maxY} м${u.avatar?.back === "back.broom" ? " — на мітлі найвище!" : ""}`, "info", 4500); }
     sendPresence(true);
   }
@@ -407,7 +411,7 @@ export function openWorld(state) {
       toast(`🎉 Слово «${w}» зібрано!${r.gain ? ` +${r.gain} 🪙` : ""}`, "win", 5000);
     }
   };
-  if (location.search.includes("emu=1")) window.__w = { me, big, bigRink, goFloor, out, school, startHunt, renderer, collide, solids, parkour, village, support, get throwSnow() { return throwSnow; }, get run() { return run; }, get sled() { return sled; }, startSled: () => startSled(), get myHits() { return myHits; }, setCam: (y, p) => { camYaw = y; camPitch = p; } }; // лише для тестів в емуляторі
+  if (location.search.includes("emu=1")) window.__w = { me, big, bigRink, goFloor, out, school, startHunt, renderer, collide, solids, parkour, tower, village, support, get throwSnow() { return throwSnow; }, get run() { return run; }, get sled() { return sled; }, startSled: () => startSled(), get myHits() { return myHits; }, setCam: (y, p) => { camYaw = y; camPitch = p; } }; // лише для тестів в емуляторі
   out.setOnGoal((sc) => { toast(`⚽ ГОЛ! Рахунок ${sc[0]} : ${sc[1]}`, "win", 3000); if (out.nearField(me.x, me.z)) emote("⚽ Гол!", "jump"); });
   // Спільний м’яч: хто вдарив — той розсилає стан м’яча, решта його підхоплює
   out.setOnKick((b) => { me.bl = { ...b, t: Date.now() }; sendPresence(true); });
@@ -459,6 +463,66 @@ export function openWorld(state) {
       await update(ref(db), { [`users/${uid}/coins`]: (state.user.coins || 0) + 1000, [`users/${uid}/parkourPrize`]: Date.now() });
       toast("🏆 Вершина Крижаної вежі! +1000 🪙", "win", 7000);
     } catch { toast("Не вдалося записати приз. Спробуй ще раз пізніше.", "warn"); run.done = false; }
+  }
+  // ---------- 🔥 Вежа-випробування: щосім хвилин нова, усі починають знизу ----------
+  let skew = 0; // різниця між годинником пристрою й сервера — щоб таймер і вежа були в усіх однакові
+  onValue(r(".info/serverTimeOffset"), (sn) => (skew = sn.val() || 0));
+  let inTower = false;
+  const boostOf = () => (state.user.towerBoost?.seed === tower.seed ? state.user.towerBoost : {});
+  const has = (id) => !!boostOf()[id];
+  const toStart = () => { const [x, y, z] = tower.startPos; me.x = x; me.y = y; me.z = z; me.vy = 0; me.fly = false; sendPresence(true); };
+  function towerChanged() {
+    if (!tower.zone(me.x, me.z) && !(me.on?.tw)) return;
+    toStart();
+    toast("🔥 Час вийшов — вежа змінилася! Усі починають знизу. Посилення теж скинуто.", "info", 6000);
+  }
+  function towerRun() {
+    inTower = tower.zone(me.x, me.z);
+    const left = tower.left(Date.now() + skew), sec = Math.ceil(left / 1000);
+    const txt = inTower ? `🔥 Нова вежа через ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")} ${BOOSTS.filter((b) => has(b.id)).map((b) => b.icon).join("")}` : "";
+    if (towerEl.textContent !== txt) towerEl.textContent = txt;
+    towerEl.classList.toggle("on", !!txt);
+    towerEl.classList.toggle("late", inTower && sec <= 30);
+    if (!me.grounded || !me.on) return;
+    if (me.on.lava) {
+      if (has("shield")) { update(ref(db), { [`users/${uid}/towerBoost/shield`]: null }).catch(() => {}); me.vy = 9.5; me.grounded = false; return toast("🛡️ Щит урятував від лави! Більше щита немає.", "win", 3000); }
+      toStart(); return toast("🔥 Лава! Назад на старт.", "warn", 2500);
+    }
+    if (me.on === tower.top) towerPrize();
+  }
+  let prizeSeed = -1;
+  async function towerPrize() {
+    if (prizeSeed === tower.seed) return;
+    prizeSeed = tower.seed;
+    emote("🏁 Я на вершині!", "dance");
+    const w = state.user.towerWin || {};
+    if (w.seed === tower.seed) return toast("🏁 Ти знову на вершині цієї вежі! Приз за неї вже отримано — чекай на нову.", "win", 5000);
+    const n = w.day === today() ? w.n || 0 : 0;
+    if (n >= TOWER_PRIZES_PER_DAY) { update(ref(db), { [`users/${uid}/towerWin/seed`]: tower.seed }).catch(() => {}); return toast(`🏁 Вершина! Сьогодні ти вже отримав(-ла) ${TOWER_PRIZES_PER_DAY} призи — завтра будуть нові 🙂`, "win", 6000); }
+    try {
+      await update(ref(db), { [`users/${uid}/coins`]: (state.user.coins || 0) + TOWER_PRIZE, [`users/${uid}/towerWin`]: { seed: tower.seed, day: today(), n: n + 1 } });
+      toast(`🏁 Вершина Вежі-випробування! +${TOWER_PRIZE} 🪙 (сьогодні ${n + 1} з ${TOWER_PRIZES_PER_DAY})`, "win", 7000);
+    } catch { prizeSeed = -1; toast("Не вдалося записати приз. Спробуй ще раз.", "warn"); }
+  }
+  function openBoosts() {
+    const sec = Math.ceil(tower.left(Date.now() + skew) / 1000);
+    const close = modal(h("div", h("h2", "🛒 Посилення для вежі"),
+      h("p.note", `Діють лише біля Вежі-випробування й до кінця цієї вежі (ще ${Math.floor(sec / 60)} хв ${sec % 60} с). Коли вежа зміниться, посилення скинуться.`),
+      sec < 60 && h("p.warnbox", "⚠️ Вежа зміниться менш ніж за хвилину — може, краще купити посилення для наступної?"),
+      h("div.boosts", BOOSTS.map((b) => {
+        const own = has(b.id);
+        return h(`div.boost${own ? ".boost--own" : ""}`, h("span.boost__ic", b.icon), h("div", h("b", b.name), h("div.note", b.text)),
+          own ? h("span.note", "✅ уже є") : h("button.btn.btn--small", { onclick: () => buy(b) }, `${b.price} 🪙`));
+      }))));
+    async function buy(b) {
+      const coins = state.user.coins || 0;
+      if (coins < b.price) return toast(`Потрібно ${b.price} 🪙, а в тебе ${coins}. Порозв’язуй завдання 🙂`, "warn");
+      const cur = boostOf();
+      try {
+        await update(ref(db), { [`users/${uid}/coins`]: coins - b.price, [`users/${uid}/towerBoost`]: { ...cur, seed: tower.seed, [b.id]: true } });
+        toast(`${b.icon} ${b.name}: −${b.price} 🪙`, "win"); close(); openBoosts();
+      } catch { toast("Не вдалося купити. Спробуй ще раз.", "warn"); }
+    }
   }
   // ---------- 🏡 Містечко ----------
   let housesAll = {}, housesOk = true;
@@ -595,7 +659,7 @@ export function openWorld(state) {
       fx /= Math.max(1, len); fz /= Math.max(1, len);
       const sin = Math.sin(camYaw), cos = Math.cos(camYaw);
       const wx = fx * cos + fz * sin, wz = -fx * sin + fz * cos;
-      const sp = (me.fly ? flyCfg.speed : insideB() ? 5.5 : 7) * (me.jumping ? 1.5 : 1) * dt; // у стрибку летимо в 1,5 раза далі
+      const sp = (me.fly ? flyCfg.speed : insideB() ? 5.5 : 7) * (me.jumping ? 1.5 : 1) * (inTower && has("speed") ? 1.35 : 1) * dt; // у стрибку летимо в 1,5 раза далі
       const nx = me.x + wx * sp, nz = me.z + wz * sp;
       if (!collide(nx, me.z)) me.x = nx;
       if (!collide(me.x, nz)) me.z = nz;
@@ -604,16 +668,19 @@ export function openWorld(state) {
     }
     // Вертикаль: політ або гравітація + стрибок; на рухомій платформі їдемо разом із нею
     parkour.tick(t);
+    if (tower.tick(t, Date.now() + skew)) towerChanged();
     if (sled) sledStep(dt, fx);
     else if (me.fly) {
       const vy = (keys.has("Space") || pad.up ? 1 : 0) - (keys.has("KeyC") || keys.has("ShiftLeft") || pad.down ? 1 : 0);
       const [sup] = support(me.x, me.z, me.y);
       me.y = Math.max(sup, Math.min(insideB() ? (me.floor + 1) * FH - 2.4 : flyCfg.maxY, me.y + vy * 4 * dt));
       me.grounded = false; me.on = null; me.vy = 0; me.sup = sup;
-      if (parkour.zone(me.x, me.z)) toggleFly();
+      if (parkour.zone(me.x, me.z) || tower.zone(me.x, me.z)) toggleFly();
     } else {
-      if (jumpReq && me.grounded) { me.vy = 9.5; me.grounded = false; me.jumping = true; }
-      me.vy -= 25 * dt; me.y += me.vy * dt;
+      const jv = inTower && has("jump") ? 12 : 9.5;
+      if (jumpReq && me.grounded) { me.vy = jv; me.grounded = false; me.jumping = true; me.dbl = inTower && has("double"); }
+      else if (jumpReq && me.dbl) { me.vy = jv; me.dbl = false; me.jumping = true; }
+      me.vy -= (inTower && has("feather") && me.vy < 0 ? 14 : 25) * dt; me.y += me.vy * dt;
       const [sup, on] = support(me.x, me.z, me.y);
       if (me.y <= sup) { me.y = sup; me.vy = 0; me.grounded = true; me.on = on; me.jumping = false; } else { me.grounded = false; me.on = null; }
       if (me.grounded && me.on && (me.on.dx || me.on.dz)) { const nx = me.x + me.on.dx, nz = me.z + me.on.dz; if (!collide(nx, me.z)) me.x = nx; if (!collide(me.x, nz)) me.z = nz; }
@@ -624,6 +691,7 @@ export function openWorld(state) {
     me.floor = school.inside(me.x, me.z, 0) ? Math.max(0, Math.min(2, Math.floor((me.y + 1.2) / FH))) : 0;
     me.base = 0;
     parkourRun();
+    towerRun();
     if (fun) {
       const lap = fun.rink.tick(dt, t, me, out.onIce(me.x, me.z) && me.y < 0.3 && !me.fly, onLap);
       const stars = bigRink.tick(dt, t, me, bigRink.onIce(me.x, me.z) && me.y < 0.3 && !me.fly, onStars);
@@ -701,7 +769,7 @@ export function openWorld(state) {
     removeEventListener("pointermove", pm); removeEventListener("pointerup", pu); removeEventListener("pointercancel", pu);
     removeEventListener("resize", resize);
     zoomGuard();
-    off(presRef); off(setsRef); off(r("chat")); off(r("houses"));
+    off(presRef); off(setsRef); off(r("chat")); off(r("houses")); off(r(".info/serverTimeOffset"));
     if (fun) { fun.skateRec.dispose(); fun.bigRec.dispose(); fun.fight.dispose(); }
     quest?.dispose();
     remove(myRef);

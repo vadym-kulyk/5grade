@@ -953,6 +953,12 @@ details.deleted { margin-top: 14px; } details.deleted summary { cursor: pointer;
 /* ⏱ Таймер спуску й кола в 3D */
 .world__timer { position: absolute; left: 50%; top: 130px; transform: translateX(-50%); background: var(--bg); border: 2px solid var(--line); border-radius: 999px; padding: 6px 16px; font-weight: 700; font-variant-numeric: tabular-nums; display: none; z-index: 4; }
 .world__timer.on { display: block; }
+.world__timer--tower { top: 96px; border-color: #ff6b3d; }
+.world__timer--tower.late { background: #ff6b3d; color: #fff; }
+.boosts { display: grid; gap: 8px; margin-top: 10px; }
+.boost { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border: 2px solid var(--line); border-radius: 12px; }
+.boost--own { border-color: var(--right); }
+.boost__ic { font-size: 28px; }
 /* Рівень із двома варіантами: звичайний і складніший */
 /* Рівень із двома варіантами: кожен рядок — підпис, своя лінія прогресу й кнопка навпроти неї */
 .lvl--two { grid-template-columns: 48px 1fr; }
