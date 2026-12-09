@@ -1,8 +1,7 @@
 // Головний модуль: маршрути та сторінки учня.
 import { h, $, mount, toast, modal, shuffle, pct, ring, bar, gem, fmtDate, fmtTime, today, num, groupedBars, wordmark } from "./ui.js";
 import { watchAuth, logout, studentLogin, studentRegister, changePin, isTeacher, read, write, errText } from "./fb.js";
-import { CLASSES, ECONOMY, LEVELS_PER_TOPIC, TASKS_PER_LEVEL, HARD_ICON, halloweenOn, christmasOn, winterOn } from "./config.js";
-import { setSnow } from "./snow.js";
+import { CLASSES, ECONOMY, LEVELS_PER_TOPIC, TASKS_PER_LEVEL, HARD_ICON, halloweenOn, christmasOn } from "./config.js";
 import { state, onChange, bindStudent, unbind, saveSession, liveAttempt, resumable, loadAttempts, buyItem, owns, saveAvatar, savePreset, awardBadges, settleAvatar } from "./store.js";
 import { RANKS, rankOf, BADGES, badgeById, topicPct, overall, diamondsOf } from "./game.js";
 import { SECTIONS, TOPICS, topicById, sectionById, shortTitle, loadTopic, allTasks, BOOK } from "../content/index.js";
@@ -47,7 +46,6 @@ let authUser = undefined;
 function route() {
   const hash = location.hash || "#/";
   document.body.classList.toggle("in-world", hash === "#/school");
-  snowNow();
   if (hash === "#/teacher") return import("./teacher.js").then((m) => m.teacherApp());
   if (authUser === undefined) return mount(h("div.loading", "Завантаження…"));
   if (!authUser || isTeacher(authUser)) return loginPage();
@@ -56,9 +54,6 @@ function route() {
   go("#/");
 }
 addEventListener("hashchange", route);
-// Сніг на сторінках — коли ввімкнено зиму (у 3D-школі свій сніг)
-function snowNow() { setSnow(winterOn(state.settings) && (location.hash || "#/") !== "#/school"); }
-onChange(snowNow);
 
 watchAuth(async (u) => {
   authUser = u;
