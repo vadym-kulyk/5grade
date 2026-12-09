@@ -4,7 +4,7 @@ import { h } from "./ui.js";
 import { state, onChange } from "./store.js";
 import { renderTask, kindLabel, rightAnswer } from "./quiz.js";
 import { topicById, shortTitle } from "../content/index.js";
-import { monWorks } from "../content/monitoring/index.js";
+import { monWorks, MON_SECTION } from "../content/monitoring/index.js";
 import { makeBoard, theoryBlock, setStrokes } from "./board.js";
 
 const MAX_AGE = 3 * 3600e3; // забута пауза сама знімається через 3 години
@@ -14,7 +14,7 @@ let el = null, key = "", started = false, board = null, boardKey = "", lastY = n
 async function findTask(topic, id) {
   const T = (await import(`../content/topics/${topic}.js`)).default;
   for (const L of T.levels) { const t = L.tasks.find((x) => x.id === id); if (t) return { T, t }; }
-  for (const w of monWorks(topic)) { const t = (await import(`../content/monitoring/${w.id}.js`)).default.tasks.find((x) => x.id === id); if (t) return { T, t }; }
+  for (const w of [...monWorks(topic), ...MON_SECTION]) { const t = (await import(`../content/monitoring/${w.id}.js`)).default.tasks.find((x) => x.id === id); if (t) return { T, t }; }
   return null;
 }
 

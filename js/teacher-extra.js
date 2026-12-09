@@ -3,8 +3,8 @@ import { h, toast, fmtTime, fmtDate, confirmBox, num } from "./ui.js";
 import { r, push, update, remove, onValue, set } from "./fb.js";
 import { makeBoard, theoryBlock, setStrokes, paint, packPts } from "./board.js";
 import { renderTask, kindLabel } from "./quiz.js";
-import { topicById, shortTitle } from "../content/index.js";
-import { monWorks, monWork } from "../content/monitoring/index.js";
+import { topicById, sectionById, shortTitle } from "../content/index.js";
+import { monWorks, monWork, MON_SECTION, secWork } from "../content/monitoring/index.js";
 
 // Виходи зі сторінки під час спроби
 export const awayFmt = (sec) => (sec >= 60 ? `${Math.floor(sec / 60)} хв ${sec % 60} с` : `${sec || 0} с`);
@@ -18,6 +18,7 @@ const loadTopic = async (id) => (topicCache[id] ??= await (async () => {
   const T = (await import(`../content/topics/${id}.js`)).default;
   const extra = [];
   for (const w of monWorks(id)) extra.push({ title: `📋 Моніторингова${w.n > 1 ? ` · варіант ${w.n}` : ""}`, tasks: (await import(`../content/monitoring/${w.id}.js`)).default.tasks, mon: w.n });
+  for (const w of MON_SECTION.filter((x) => x.s === topicById[id]?.s)) extra.push({ title: "📋 Робота з розділу", tasks: (await import(`../content/monitoring/${w.id}.js`)).default.tasks.filter((x) => x.topic === id), mon: 1, sec: true });
   return { ...T, levels: [...T.levels, ...extra] };
 })());
 
@@ -85,7 +86,7 @@ export function previewView({ ready, getCls }) {
     const tasks = T.levels.flatMap((L, li) => L.tasks.map((t) => ({ ...t, topic: T.id, lv: li + 1, lvTitle: L.title })));
     pv.i = Math.max(0, Math.min(pv.i, tasks.length - 1));
     grid.replaceChildren(...T.levels.map((L, li) => h("div.pv__row",
-      h("span.pv__lv", L.mon ? (L.mon > 1 ? `Моніторингова · варіант ${L.mon}` : "Моніторингова") : `Рівень ${li + 1}`, h("small", L.mon ? `${L.tasks.length} завдань` : L.title)),
+      h("span.pv__lv", L.sec ? "Робота з розділу" : L.mon ? (L.mon > 1 ? `Моніторингова · варіант ${L.mon}` : "Моніторингова") : `Рівень ${li + 1}`, h("small", L.mon ? `${L.tasks.length} завдань` : L.title)),
       h("div.pv__nums", L.tasks.map((_, k) => { const n = T.levels.slice(0, li).reduce((s, x) => s + x.tasks.length, 0) + k; return h(`button.pv__n${n === pv.i ? ".on" : ""}`, { onclick: () => { pv.i = n; draw(); } }, n + 1); })))));
     const t = tasks[pv.i];
     const L = T.levels[t.lv - 1];
@@ -245,7 +246,8 @@ export function monitoringView({ students, data, openStudent, redraw }) {
     if (!m?.open || works[mid]) continue;
     const mw = mid.startsWith("t_") ? monWork(mid.slice(2)) : null;
     const t = mw ? topicById[mw.topic] : null;
-    works[mid] = { id: mid, title: t ? shortTitle(t) + (mw.n > 1 ? ` · варіант ${mw.n}` : "") : mid === "diag" ? "Вхідна діагностика" : mid, list: [], by: {} };
+    const sw = mid.startsWith("r_") ? secWork(mid.slice(2)) : null;
+    works[mid] = { id: mid, title: t ? shortTitle(t) + (mw.n > 1 ? ` · варіант ${mw.n}` : "") : sw ? `Розділ: ${sectionById[sw.s].title}` : mid === "diag" ? "Вхідна діагностика" : mid, list: [], by: {} };
   }
   const W = Object.values(works).map((w) => {
     const bests = Object.values(w.by).map((s) => s.best);

@@ -10,14 +10,17 @@ import { runQuiz } from "./quiz.js";
 import { CATEGORIES, ITEMS, itemById, fullAvatar, isFree, avatarPreview } from "./avatar.js";
 import { startLive, stopLive } from "./live.js";
 import { startStage } from "./stage.js";
-import { monWorks, monWork } from "../content/monitoring/index.js";
+import { monWorks, monWork, MON_SECTION, secWork } from "../content/monitoring/index.js";
 const loadMon = async (id) => (await import(`../content/monitoring/${id}.js`)).default;
 // відкриті вчителем роботи теми (варіант 1, 2…)
 const openWorks = (topic) => monWorks(topic).filter((w) => state.settings?.monitoring?.[`t_${w.id}`]?.open === true);
+// роботи з розділу, відкриті для класу цього учня
+const openSecWorks = (sid) => MON_SECTION.filter((w) => w.s === sid && state.settings?.monitoring?.[`r_${w.id}`]?.cls?.[state.user?.cls]);
 const monFor = (topicId) => {
   const t = topicById[topicId], mon = state.settings?.monitoring || {};
   return [
     ...openWorks(topicId).map((w) => ({ href: `#/monitoring/t_${w.id}`, title: w.n > 1 ? `Моніторингова робота з теми, варіант ${w.n}` : "Моніторингова робота з теми", note: "Складні завдання без підказок" })),
+    ...openSecWorks(t.s).map((w) => ({ href: `#/monitoring/r_${w.id}`, title: `Моніторингова робота з розділу «${sectionById[w.s].title}»`, note: "Складні завдання з усіх тем розділу, без підказок" })),
     ...(mon[t.s]?.open ? [{ href: `#/monitoring/${t.s}`, title: `Моніторингова робота з розділу «${sectionById[t.s].title}»`, note: "Завдання з усіх тем розділу" }] : []),
     ...(mon.diag?.open ? [{ href: "#/monitoring/diag", title: "Вхідна діагностика", note: "Завдання з усіх тем курсу" }] : []),
   ];
@@ -272,6 +275,7 @@ function home() {
       const ts = TOPICS.filter((t) => t.s === s.id);
       return h("section.sec",
         h("h2.sec__title", h("span.sec__n", { style: { background: s.color } }, s.n), s.title),
+        openSecWorks(s.id).map((w) => h("a.card.quick__item.quick__item--mon.topicmon", { href: `#/monitoring/r_${w.id}` }, h("b", "📋 Моніторингова робота з розділу"), h("span.note", "Відкрив учитель. Складні завдання з усіх тем розділу, без підказок"))),
         h("div.topics", ts.map((t) => topicCard(t, p[t.id]))));
     }),
     leaderboardBlock());
@@ -546,6 +550,7 @@ async function review() {
 // ---------- Моніторингові роботи ----------
 async function monitoring(sid) {
   const mon = state.settings?.monitoring?.[sid];
+  if (sid.startsWith("r_")) return sectionWork(sid.slice(2));
   if (!mon?.open) return go("#/");
   if (sid.startsWith("t_")) return topicMonitoring(sid.slice(2));
   const isDiag = sid === "diag";
@@ -617,6 +622,41 @@ async function topicMonitoring(wid) {
         mount(h("div.loading", "Зберігаю…"));
         const res = await saveSession(Object.assign(live, { answers, start: st }));
         resultPage(res, null, { back: `#/topic/${id}` });
+      },
+    });
+  }
+}
+
+// Моніторингова робота з розділу: окремий файл, завдання з усіх тем, без підказок, лише для відкритих класів
+async function sectionWork(wid) {
+  const w = secWork(wid);
+  if (!w || !openSecWorks(w.s).includes(w)) return go("#/");
+  page(h("div.loading", "Завантаження…"));
+  const M = await loadMon(wid);
+  const rules = {};
+  for (const tid of new Set(M.tasks.map((x) => x.topic))) Object.assign(rules, (await loadTopic(tid)).rules);
+  const tasks = M.tasks, title = `Моніторингова робота: ${sectionById[w.s].title}`;
+  page(h("a.back", { href: "#/" }, "← На головну"), h("section.card.center",
+    h("div.result__big", "📋"), h("h1", title),
+    h("p", M.intro || `${tasks.length} завдань.`),
+    h("p.note", "Підказок немає. Результат побачить учитель. Пройти можна кілька разів — зберігаються всі спроби."),
+    h("p.warnbox", "👀 Не виходь зі сторінки, доки пишеш роботу: учитель бачить, скільки разів і на скільки ти перемикався на інші вкладки чи застосунки."),
+    h("button.btn.btn--primary.btn--big", { onclick: start }, "Почати")));
+  if (state.user?.open?.[`mon_r_${wid}`]) start(); // незавершену роботу продовжуємо одразу
+  async function start() {
+    const slot = `mon_r_${wid}`, old = await resumable(slot);
+    const back = old && old.rec.order.map((tid) => tasks.find((x) => x.id === tid));
+    const go_on = back && back.every(Boolean);
+    const list = go_on ? back : shuffle(tasks);
+    const live = { type: "monitoring", monitoringId: `r_${wid}`, title, planned: list.length, slot, order: list.map((x) => x.id), ...(go_on ? { key: old.key, attemptNo: old.rec.attemptNo } : {}) };
+    runQuiz({
+      title, type: "monitoring", rules, tasks: list, noHints: true, resume: go_on ? { answers: old.rec.answers, start: old.rec.start } : null,
+      exit: () => go("#/"),
+      onAnswer: (answers, st) => liveAttempt(Object.assign(live, { answers, start: st })),
+      onFinish: async (answers, st) => {
+        mount(h("div.loading", "Зберігаю…"));
+        const res = await saveSession(Object.assign(live, { answers, start: st }));
+        resultPage(res, null, { back: "#/" });
       },
     });
   }

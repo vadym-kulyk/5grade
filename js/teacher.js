@@ -7,7 +7,7 @@ import { rankOf, topicPct, BADGES, diamondsOf } from "./game.js";
 import { taskLabel, rightAnswer } from "./quiz.js";
 import { QUEST, questId } from "../content/quest/halloween.js";
 import { previewView, liveView, startTeacherLive, stageBar, boardView, monitoringView, awayFmt, awayDetail } from "./teacher-extra.js";
-import { monWorks } from "../content/monitoring/index.js";
+import { monWorks, MON_SECTION } from "../content/monitoring/index.js";
 import { detailView, focusDetail } from "./teacher-detail.js";
 import { parentsView } from "./teacher-parents.js";
 
@@ -483,7 +483,14 @@ function settingsView() {
       SECTIONS.map((x) => sw(s.monitoring?.[x.id]?.open === true, (v) => save(`monitoring/${x.id}/open`, v), `Розділ ${x.n}. ${x.title}`)),
       h("h3", "За темами (складні, без підказок)"),
       h("p.note", "Кожна робота закрита, доки ти її не відкриєш. Учні побачать її на головній і на сторінці теми. Переглянути завдання можна у вкладці «📖 Завдання»."),
-      TOPICS.filter((t) => t.ready).flatMap((t) => monWorks(t.id).map((w) => sw(s.monitoring?.[`t_${w.id}`]?.open === true, (v) => save(`monitoring/t_${w.id}/open`, v), shortTitle(t) + (w.n > 1 ? ` · варіант ${w.n}` : ""))))),
+      TOPICS.filter((t) => t.ready).flatMap((t) => monWorks(t.id).map((w) => sw(s.monitoring?.[`t_${w.id}`]?.open === true, (v) => save(`monitoring/t_${w.id}/open`, v), shortTitle(t) + (w.n > 1 ? ` · варіант ${w.n}` : "")))),
+      h("h3", "З цілого розділу (складні, без підказок)"),
+      h("p.note", "Окрема робота з усіх тем розділу. Відкривається для вибраних класів: учні побачать її на головній і на сторінках тем розділу."),
+      MON_SECTION.map((w) => {
+        const sec = SECTIONS.find((x) => x.id === w.s), cur = s.monitoring?.[`r_${w.id}`]?.cls || {};
+        const set = (c, v) => { const cl = { ...cur, [c]: v || null }; const any = CLASSES.some((k) => cl[k]); return save(`monitoring/r_${w.id}`, any ? { open: true, cls: cl } : null); };
+        return CLASSES.map((c) => sw(!!cur[c], (v) => set(c, v), `Розділ ${sec.n}. ${sec.title} — клас ${c}`));
+      })),
     selfdevCard(s, save),
     h("section.card", h("h2", "📌 Теми: відкрити, закрити, задати як завдання із саморозвитку з дедлайном"),
       h("div.tablewrap", h("table.tbl",

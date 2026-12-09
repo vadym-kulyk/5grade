@@ -1,7 +1,7 @@
 // Перевірка тем: node tools/validate.mjs
 import { TOPICS, loadTopic } from "../content/index.js";
 import { HARD } from "../content/hard/index.js";
-import { MONITORING, MON_EXTRA } from "../content/monitoring/index.js";
+import { MONITORING, MON_EXTRA, MON_SECTION } from "../content/monitoring/index.js";
 import fs from "node:fs";
 let bad = 0;
 const err = (t, m) => { bad++; console.log(`✗ [${t}] ${m}`); };
@@ -70,5 +70,16 @@ for (const meta of TOPICS.filter((t) => t.ready)) {
     for (const t of M.tasks) { const w = `${meta.id}/мон${x.n}/${t.id}`; if (ids.has(t.id)) err(w, "повтор id"); ids.add(t.id); checkTask(T, w, t); }
     console.log(`  📋 моніторингова, варіант ${x.n}: ${M.tasks.length} завдань`);
   }
+}
+// Роботи з цілого розділу: кожне завдання має тему цього розділу, правило — з цієї теми
+for (const x of MON_SECTION) {
+  const M = (await import(`../content/monitoring/${x.id}.js`)).default, ids = new Set();
+  for (const t of M.tasks) {
+    const w = `розділ ${x.id}/${t.id}`, meta = TOPICS.find((m) => m.id === t.topic);
+    if (ids.has(t.id)) err(w, "повтор id"); ids.add(t.id);
+    if (!meta?.ready || meta.s !== x.s) { err(w, `тема ${t.topic} не з розділу ${x.s}`); continue; }
+    checkTask(await loadTopic(t.topic), w, t);
+  }
+  console.log(`📋 розділ ${x.id}: ${M.tasks.length} завдань`);
 }
 process.exit(bad ? 1 : 0);

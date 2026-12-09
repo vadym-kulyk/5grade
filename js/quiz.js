@@ -198,7 +198,7 @@ export function runQuiz(opts) {
     head.replaceChildren(
       h("button.btn.btn--ghost.btn--small", { onclick: leave }, "← Вийти"),
       h("div.quiz__title", h("b", opts.title), opts.subtitle && h("span", opts.subtitle)),
-      opts.theory ? h("button.btn.btn--small.quiz__theory", { onclick: openTheory, title: "Переглянути теорію теми" }, "📖", h("span.quiz__tl", " Теорія")) : null,
+      opts.theory ? h("button.btn.btn--small.quiz__theory", { onclick: openTheory, title: "Переглянути теорію теми" }, "📖", h("span.quiz__tl", " Теорія")) : "",
       h("div.quiz__meta", h("span.mono", `${Math.min(i + 1, tasks.length)} / ${tasks.length}`), h("span.coinpill", "🪙 ", h("b", coins()))),
       h("div.quiz__dots", tasks.map((_, k) => h(`span.dot${k < answers.length ? (answers[k].ok ? ".dot--ok" : ".dot--bad") : k === i ? ".dot--cur" : ""}`))));
   }
