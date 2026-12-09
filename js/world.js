@@ -1,6 +1,6 @@
 // Спільна 3D-школа: учні бачать одне одного й ходять коридорами. Кожні двері — майбутня гра з теми.
 import * as THREE from "three";
-import { h, mount, toast, modal, today } from "./ui.js";
+import { h, mount, toast, modal } from "./ui.js";
 import { r, set, push, onValue, off, onDisconnect, remove, query, limitToLast, update, ref, db } from "./fb.js";
 import { buildAvatar, petFollower, buildSleigh, santaDressed, SLEIGH_NEEDS, itemById } from "./avatar.js";
 import { awardBadges, owns } from "./store.js";
@@ -12,7 +12,7 @@ import { buildOutdoor, labelSprite, LAKES } from "./outdoor.js";
 import { recordBoard, rink, snowFight, openAdvent, openTame, giftPile, fmtT } from "./fun.js";
 import { buildWinter, hallTree, snowballs, sledModel } from "./winter.js";
 import { buildParkour } from "./parkour.js";
-import { buildTower, BOOSTS, TOWER_PRIZE, TOWER_PRIZES_PER_DAY } from "./tower.js";
+import { buildTower, BOOSTS, TOWER_PRIZE } from "./tower.js";
 import { buildBigHill, buildBigRink, BIG } from "./bigfun.js";
 import { buildVillage, HOUSE_PRICE, WALLS, ROOFS, FURN, canPlace } from "./houses.js";
 import { mergeStatic } from "./merge.js";
@@ -497,11 +497,9 @@ export function openWorld(state) {
     emote("🏁 Я на вершині!", "dance");
     const w = state.user.towerWin || {};
     if (w.seed === tower.seed) return toast("🏁 Ти знову на вершині цієї вежі! Приз за неї вже отримано — чекай на нову.", "win", 5000);
-    const n = w.day === today() ? w.n || 0 : 0;
-    if (n >= TOWER_PRIZES_PER_DAY) { update(ref(db), { [`users/${uid}/towerWin/seed`]: tower.seed }).catch(() => {}); return toast(`🏁 Вершина! Сьогодні ти вже отримав(-ла) ${TOWER_PRIZES_PER_DAY} призи — завтра будуть нові 🙂`, "win", 6000); }
     try {
-      await update(ref(db), { [`users/${uid}/coins`]: (state.user.coins || 0) + TOWER_PRIZE, [`users/${uid}/towerWin`]: { seed: tower.seed, day: today(), n: n + 1 } });
-      toast(`🏁 Вершина Вежі-випробування! +${TOWER_PRIZE} 🪙 (сьогодні ${n + 1} з ${TOWER_PRIZES_PER_DAY})`, "win", 7000);
+      await update(ref(db), { [`users/${uid}/coins`]: (state.user.coins || 0) + TOWER_PRIZE, [`users/${uid}/towerWin`]: { seed: tower.seed } });
+      toast(`🏁 Вершина Вежі-випробування! +${TOWER_PRIZE} 🪙`, "win", 7000);
     } catch { prizeSeed = -1; toast("Не вдалося записати приз. Спробуй ще раз.", "warn"); }
   }
   function openBoosts() {

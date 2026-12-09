@@ -5,7 +5,7 @@ import * as THREE from "three";
 
 export const TW = { x: -12, z: 136, r: 20 }; // центр і зона (тут не можна літати)
 export const ROUND_MS = 7 * 60 * 1000;
-export const TOWER_PRIZE = 100, TOWER_PRIZES_PER_DAY = 3;
+export const TOWER_PRIZE = 50;
 
 // Посилення діють лише біля вежі й лише до кінця поточної вежі
 export const BOOSTS = [
