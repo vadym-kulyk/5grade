@@ -18,7 +18,7 @@ export const BOOSTS = [
 
 const R = 7; // радіус спіралі навколо стовпа
 const SECTIONS = ["steps", "tiny", "beams", "lava", "move", "lift", "blink", "zig"];
-const COLORS = ["#7cc4ff", "#a98cf0", "#ffd43b", "#e8edf3", "#6fd39a", "#f59ac8", "#9fb2c8", "#c3e86b"];
+const COLORS = ["#7cc4ff", "#a98cf0", "#ffd43b", "#5b6b7f", "#6fd39a", "#f59ac8", "#9fb2c8", "#c3e86b"];
 
 // Простий генератор випадкових чисел із зерном (у всіх однаковий)
 function rng(seed) {
@@ -33,7 +33,7 @@ export function buildTower(scene, solids, labelSprite) {
 
   // Постійне: стартовий майданчик, табличка, крамничка посилень
   const sx = TW.x, sz = TW.z + 11;
-  const startMesh = new THREE.Mesh(new THREE.BoxGeometry(6, 0.5, 5), M("#ffffff")); startMesh.position.set(sx, 0.1, sz); scene.add(startMesh);
+  const startMesh = new THREE.Mesh(new THREE.BoxGeometry(6, 0.5, 5), M("#ff9f43")); startMesh.position.set(sx, 0.1, sz); scene.add(startMesh);
   const start = { x0: sx - 3, x1: sx + 3, z0: sz - 2.5, z1: sz + 2.5, b: -0.2, t: 0.35, tw: true, start: true };
   solids.push(start);
   const sign = labelSprite("🔥 Вежа-випробування: щосім хвилин нова!", "#ff6b3d"); sign.position.set(sx, 6, sz + 3); sign.scale.multiplyScalar(0.85); scene.add(sign);
@@ -60,7 +60,6 @@ export function buildTower(scene, solids, labelSprite) {
   function add(x, y, z, w, d, color, o = {}) {
     const g = new THREE.Group();
     const body = box(w, 0.45, d, o.lava ? lavaM : M(color)); body.position.y = -0.225; g.add(body);
-    if (!o.lava) { const cap = box(w * 0.94, 0.05, d * 0.94, M("#ffffff")); cap.position.y = 0.025; g.add(cap); }
     g.position.set(x, y, z); group.add(g);
     const s = { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, b: y - 0.45, t: y, dx: 0, dz: 0, tw: true, lava: !!o.lava };
     solids.push(s); mine.push(s);
@@ -100,7 +99,7 @@ export function buildTower(scene, solids, labelSprite) {
         else if (kind === "blink") { a += 0.42; y += 0.65; const [x, z] = at(a); add(x, y, z, 2.4, 2.4, col, { kind: "blink", ph: rnd() * 4 }); }
       }
       // Перепочинок між секціями
-      a += 0.42; y += 0.6; const [x, z] = at(a); add(x, y, z, 3.2, 3.2, k === 5 ? "#ffffff" : col);
+      a += 0.42; y += 0.6; const [x, z] = at(a); add(x, y, z, 3.2, 3.2, k === 5 ? "#ff9f43" : col);
     });
     // Вершина з подарунком
     a += 0.42; y += 0.7;
