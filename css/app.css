@@ -528,6 +528,8 @@ a.gtile:hover { border-color: var(--lime); }
 .mon__row { cursor: pointer; } .mon__row:hover td { background: var(--surface); }
 .mon__row.on td { background: color-mix(in srgb, var(--violet) 12%, white); }
 .mon__none td { color: var(--muted); }
+.tries { display: flex; flex-wrap: wrap; gap: 4px; }
+.try { padding: 2px 6px; border-radius: 6px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: help; white-space: nowrap; }
 .tag { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--surface-2); font-size: 12px; font-weight: 700; }
 .tag--on { background: #e3f1cf; color: var(--right); }
 @media (max-width: 520px) { .cols { gap: 2px; } .cols__c:not(:nth-child(7n+1)) small { visibility: hidden; } .cols small { font-size: 9px; } }

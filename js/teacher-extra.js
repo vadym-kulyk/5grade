@@ -237,7 +237,8 @@ export function monitoringView({ students, data, openStudent, redraw }) {
   for (const a of at) {
     const w = (works[a.monitoringId] ||= { id: a.monitoringId, title: short(a.topicTitle), list: [], by: {} });
     w.list.push(a);
-    const s = (w.by[a.uid] ||= { best: 0, n: 0, last: null, sec: 0, fast: 0, leaves: 0, awaySec: 0 });
+    const s = (w.by[a.uid] ||= { best: 0, n: 0, last: null, sec: 0, fast: 0, leaves: 0, awaySec: 0, all: [] });
+    s.all.push(a);
     s.best = Math.max(s.best, a.pct); s.n++; s.sec += a.avgSec || 0; s.fast += a.flagged ? 1 : 0; s.leaves += a.leaves || 0; s.awaySec += a.awaySec || 0;
     if (!s.last || a.end > s.last.end) s.last = a;
   }
@@ -285,10 +286,14 @@ export function monitoringView({ students, data, openStudent, redraw }) {
       kpi("🗂️", w.list.length, "спроб"), kpi("⚡", w.list.filter((a) => a.flagged).length, "спроб із ⚡"), kpi("👀", w.list.filter((a) => a.leaves).length, "спроб із виходами")),
     h("section.card", h("h2", "Результати учнів"),
       h("div.tablewrap", h("table.tbl",
-        h("thead", h("tr", ["Учень", "Клас", "Найкращий", "Останній", "Спроб", "Сер. на завдання", "⚡", "👀 Виходи", "Остання спроба"].map((x) => h("th", x)))),
+        h("thead", h("tr", ["Учень", "Клас", "Найкращий", "Останній", "Кожна спроба", "Спроб", "Сер. на завдання", "⚡", "👀 Виходи", "Остання спроба"].map((x) => h("th", x)))),
         h("tbody", rows.map(({ uid, u, s }) => h(`tr${s ? "" : ".mon__none"}`,
           h("td", h("a", { href: "#/teacher", onclick: (e) => { e.preventDefault(); openStudent(uid); } }, u.name)), h("td", u.cls),
           s ? pctCell(s.best) : h("td.note", "не писав(-ла)"), s ? pctCell(s.last.pct) : h("td"),
+          h("td", s ? h("div.tries", [...s.all].sort((x, y) => x.start - y.start).map((a, k) => h("span.try", {
+            style: { background: heatC(a.pct) },
+            title: `Спроба ${k + 1} · ${fmtDate(a.end)} ${fmtTime(a.end)}\n${a.correct} з ${a.total} правильно${a.unfinished ? ` · ⚠️ перервано (відповів(-ла) на ${a.answered ?? a.answers?.length ?? 0})` : ""}${a.flagged ? " · ⚡" : ""}`,
+          }, `${a.pct}%${a.unfinished ? "⚠️" : ""}`))) : ""),
           h("td.mono.center", s?.n || ""), h("td.mono", s ? `${num(Math.round((s.sec / s.n) * 10) / 10)} с` : ""), h("td.center", s?.fast || ""),
           h("td.center", { title: s?.last ? awayDetail(s.last) : "" }, s?.leaves ? `${s.leaves} · ${awayFmt(s.awaySec)}` : ""),
           h("td.note", s ? `${fmtDate(s.last.end)} ${fmtTime(s.last.end)}` : ""))))))),
