@@ -1,6 +1,7 @@
 // Кабінет учителя: перегляд будь-якого завдання і живі питання учням.
+import { ECONOMY } from "./config.js";
 import { h, toast, fmtTime, fmtDate, confirmBox, num } from "./ui.js";
-import { r, push, update, remove, onValue, set } from "./fb.js";
+import { r, push, update, remove, onValue, set, runTransaction } from "./fb.js";
 import { makeBoard, theoryBlock, setStrokes, paint, packPts } from "./board.js";
 import { renderTask, kindLabel } from "./quiz.js";
 import { topicById, sectionById, shortTitle } from "../content/index.js";
@@ -229,6 +230,42 @@ let monSel = null;
 const heatC = (v) => (v == null ? "" : `hsl(${Math.round(v * 1.1)}, 70%, ${88 - v * 0.25}%)`);
 const short = (t = "") => t.replace(/^Моніторингова робота:\s*/, "");
 
+// 🛠 Завдання, у яких була хибна правильна відповідь: учнів, що відповіли правильно, але отримали «помилку», перераховуємо
+const FIXES = [{ mid: "r_fonetyka", id: "mf29", right: "1", what: "«Скільки м’яких приголосних у слові «зелень»?» — правильно 1 (лише [н΄])" }];
+function pendingFixes(at) {
+  const out = [];
+  for (const f of FIXES) for (const a of at) {
+    if (a.monitoringId !== f.mid) continue;
+    const i = (a.answers || []).findIndex((x) => x.id === f.id && !x.ok && String(x.given ?? "").trim() === f.right);
+    if (i >= 0) out.push({ a, i, f });
+  }
+  return out;
+}
+async function applyFixes(list, redraw) {
+  const upd = {}, gain = {};
+  for (const { a, i } of list) {
+    const x = a.answers[i], coins = x.fast ? 0 : ECONOMY.firstSolve, base = `attempts/${a.uid}/${a.id}`;
+    const correct = (a.correct || 0) + 1, pct = a.total ? Math.round((correct / a.total) * 100) : 0;
+    upd[`${base}/answers/${i}/ok`] = true; upd[`${base}/answers/${i}/coins`] = coins;
+    upd[`${base}/correct`] = correct; upd[`${base}/pct`] = pct;
+    if (!a.unfinished) { // незавершеній спробі монети нарахуються, коли учень її допише
+      const xp = 10 + (correct === a.total ? 100 : 0);
+      upd[`${base}/coins`] = (a.coins || 0) + coins; upd[`${base}/xp`] = (a.xp || 0) + xp;
+      const g = (gain[a.uid] ||= { coins: 0, xp: 0 }); g.coins += coins; g.xp += xp;
+    }
+    Object.assign(x, { ok: true, coins }); Object.assign(a, { correct, pct });
+  }
+  try { await update(r("/"), upd); }
+  catch { return toast("Не вдалося записати: опублікуй нові правила бази (database.rules.json) у консолі Firebase і спробуй ще раз.", "warn", 9000); }
+  for (const [uid, g] of Object.entries(gain)) {
+    if (g.coins) await runTransaction(r(`users/${uid}/coins`), (c) => (c || 0) + g.coins);
+    const xp = await runTransaction(r(`users/${uid}/xp`), (v) => (v || 0) + g.xp);
+    await set(r(`public/${uid}/xp`), xp.snapshot.val());
+  }
+  toast(`✓ Перераховано спроб: ${list.length}.${Object.keys(gain).length ? ` Монети додано: ${[...new Set(list.filter((x) => !x.a.unfinished).map((x) => x.a.name))].join(", ")}.` : ""}`, "win", 8000);
+  redraw();
+}
+
 export function monitoringView({ students, data, openStudent, redraw }) {
   const st = students();
   const ids = new Set(st.map(([id]) => id));
@@ -266,7 +303,12 @@ export function monitoringView({ students, data, openStudent, redraw }) {
   const kpi = (ic, v, l) => h("div.kpi.card", h("span", ic), h("b", v), h("small", l));
   const pctCell = (v) => h("td.mono.center", { style: { background: heatC(v) } }, v == null ? "—" : v + "%");
 
+  const fixes = pendingFixes(at);
   return [
+    fixes.length ? h("section.card.warnbox", h("h2", "🛠 Виправлене завдання — треба перерахувати"),
+      [...new Set(fixes.map((x) => x.f.what))].map((t) => h("p", t)),
+      h("p.note", `Учні, які відповіли правильно, але отримали «помилку»: ${[...new Set(fixes.map((x) => x.a.name))].join(", ")} (спроб: ${fixes.length}). Кожному додамо бал у результат роботи і ${ECONOMY.firstSolve} 🪙 за відповідь.`),
+      h("button.btn.btn--primary", { onclick: (e) => { e.target.disabled = true; applyFixes(fixes, redraw); } }, "Перерахувати й додати бали")) : null,
     h("section.card", h("h2", "📋 Усі моніторингові роботи"),
       h("p.note", "Натисни на роботу, щоб побачити результати кожного учня й найважчі завдання. Відсоток — середнє з найкращих спроб учнів."),
       h("div.tablewrap", h("table.tbl.mon",
