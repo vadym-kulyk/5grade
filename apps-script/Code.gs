@@ -86,7 +86,7 @@ function sync() {
   header(sA, colsA);
   const rowsA = attempts.map((a) => [
     Utilities.formatDate(new Date(a.end), tz, 'dd.MM.yyyy'), Utilities.formatDate(new Date(a.end), tz, 'HH:mm'),
-    a.cls, a.name, (TYPE[a.type] || a.type) + (a.unfinished ? ' (перервано)' : ''), a.topic ? (TOPIC_TITLE[a.topic] || a.topicTitle) : a.topicTitle, a.level || '', a.attemptNo || 1,
+    a.cls, a.name, (TYPE[a.type] || a.type) + (a.variant === 'hard' ? ' 💎 складніший' : '') + (a.unfinished ? ' (перервано)' : ''), a.topic ? (TOPIC_TITLE[a.topic] || a.topicTitle) : a.topicTitle, a.level || '', a.attemptNo || 1,
     a.correct, a.total, (a.pct || 0) / 100, Math.round((a.durSec || 0) / 6) / 10, a.avgSec, a.fast || 0, a.flagged ? '⚡ швидко' : '', a.hints || 0, a.coins || 0, a.xp || 0,
     a.leaves || 0, Math.round((a.awaySec || 0) / 6) / 10,
     (a.answers || []).map((x, k) => x.leaves ? '№' + (k + 1) + ': ' + x.leaves + '× ' + (x.away || 0) + ' с' : '').filter(String).join('; ')]);
@@ -150,13 +150,16 @@ function sync() {
   // ---------- Теми: обери тему — побачиш результати всіх учнів ----------
   const sTD = sheet('Теми (дані)');
   sTD.clear();
-  const colsT = ['Клас', 'Учень', '% теми', 'Рівень 1', 'Рівень 2', 'Рівень 3', 'Рівень 4', 'Рівень 5', 'Спроб', 'Спроб із ⚡', 'Сер. час на завдання, с', 'Остання спроба'];
+  const colsT = ['Клас', 'Учень', '% теми', 'Рівень 1', 'Рівень 2', 'Рівень 3', 'Рівень 4', 'Рівень 5',
+    'Рівень 1 💎 складн.', 'Рівень 2 💎 складн.', 'Рівень 3 💎 складн.', 'Рівень 4 💎 складн.', 'Рівень 5 💎 складн.', 'Спроб', 'Спроб із ⚡', 'Сер. час на завдання, с', 'Остання спроба'];
   const rowsT = [];
   touchedTopics.forEach((id) => uids.forEach((uid) => {
     const p = (progress[uid] || {})[id] || {}, lv = p.levels || {};
     const my = attempts.filter((a) => a.uid === uid && a.topic === id);
     rowsT.push([TOPIC_TITLE[id], users[uid].cls, users[uid].name, (p.pct || 0) / 100]
-      .concat([1, 2, 3, 4, 5].map((n) => (lv[n] ? lv[n].best : '')))
+      // звичайний варіант (bn; у старих записах без складнішого — best) і складніший (bh)
+      .concat([1, 2, 3, 4, 5].map((n) => { const L = lv[n]; return !L ? '' : L.bn != null ? L.bn : L.bh == null ? L.best : ''; }))
+      .concat([1, 2, 3, 4, 5].map((n) => (lv[n] && lv[n].bh != null ? lv[n].bh : '')))
       .concat([my.length, my.filter((a) => a.flagged).length,
         my.length ? Math.round(my.reduce((s, a) => s + (a.avgSec || 0), 0) / my.length * 10) / 10 : '',
         my.length ? Utilities.formatDate(new Date(my[0].end), tz, 'dd.MM.yyyy HH:mm') : '']));
@@ -173,15 +176,16 @@ function sync() {
     .setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(TOPICS.map((t) => t[1]), true).build());
   sT.getRange('D1').setValue('← обери тему зі списку').setFontColor('#6b6577');
   sT.getRange(3, 1, 1, colsT.length).setValues([colsT]).setFontWeight('bold').setBackground('#3f7a16').setFontColor('#ffffff').setWrap(true).setVerticalAlignment('middle');
-  sT.setFrozenRows(3); sT.setRowHeight(3, 38);
+  sT.setFrozenRows(3); sT.setRowHeight(3, 52);
   renderTopic(sT);
   const nT = Math.max(uids.length, 1);
   sT.setConditionalFormatRules([
     SpreadsheetApp.newConditionalFormatRule().setGradientMinpointWithValue('#fdecea', SpreadsheetApp.InterpolationType.NUMBER, '0').setGradientMidpointWithValue('#fbe9a6', SpreadsheetApp.InterpolationType.NUMBER, '0.6').setGradientMaxpointWithValue('#9fd36b', SpreadsheetApp.InterpolationType.NUMBER, '1').setRanges([sT.getRange(4, 3, nT, 1)]).build(),
-    SpreadsheetApp.newConditionalFormatRule().setGradientMinpointWithValue('#fdecea', SpreadsheetApp.InterpolationType.NUMBER, '0').setGradientMidpointWithValue('#fbe9a6', SpreadsheetApp.InterpolationType.NUMBER, '6').setGradientMaxpointWithValue('#9fd36b', SpreadsheetApp.InterpolationType.NUMBER, '10').setRanges([sT.getRange(4, 4, nT, 5)]).build(),
-    SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThan(0).setBackground('#fff1b8').setRanges([sT.getRange(4, 10, nT, 1)]).build(),
+    SpreadsheetApp.newConditionalFormatRule().setGradientMinpointWithValue('#fdecea', SpreadsheetApp.InterpolationType.NUMBER, '0').setGradientMidpointWithValue('#fbe9a6', SpreadsheetApp.InterpolationType.NUMBER, '6').setGradientMaxpointWithValue('#9fd36b', SpreadsheetApp.InterpolationType.NUMBER, '10').setRanges([sT.getRange(4, 4, nT, 10)]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenNumberGreaterThan(0).setBackground('#fff1b8').setRanges([sT.getRange(4, 15, nT, 1)]).build(),
   ]);
-  sT.setColumnWidths(1, colsT.length, 95); sT.setColumnWidth(2, 260); sT.setColumnWidth(12, 140);
+  sT.setColumnWidths(1, colsT.length, 95); sT.setColumnWidth(2, 260); sT.setColumnWidth(17, 140);
+  sT.getRange(3, 9, 1, 5).setBackground('#2f6fb0'); // складніший варіант — інший колір заголовків
 
   // ---------- Моніторингові: учень × робота ----------
   const sM = sheet('Моніторингові', 3);
@@ -265,11 +269,11 @@ function renderTopic(sT) {
   const data = SpreadsheetApp.getActive().getSheetByName('Теми (дані)').getDataRange().getValues().slice(1);
   const rows = data.filter((r) => r[0] === title).map((r) => r.slice(1));
   const last = Math.max(sT.getLastRow(), 4);
-  sT.getRange(4, 1, last - 3, 12).clearContent();
+  sT.getRange(4, 1, last - 3, 17).clearContent();
   if (rows.length) {
     sT.getRange(4, 1, rows.length, rows[0].length).setValues(rows);
     sT.getRange(4, 3, rows.length, 1).setNumberFormat('0%');
-    sT.getRange(4, 12, rows.length, 1).setNumberFormat('dd.MM.yyyy HH:mm');
+    sT.getRange(4, 17, rows.length, 1).setNumberFormat('dd.MM.yyyy HH:mm');
   } else sT.getRange('A4').setValue('З цієї теми ще немає результатів');
 }
 
@@ -319,7 +323,7 @@ function makeReport(name) {
   row++;
   sh.getRange(row, 1, 1, 4).setValues([['Дата', 'Що', 'Результат', 'Швидкість']]).setFontWeight('bold').setBackground(SURFACE); row++;
   at.slice(0, 20).forEach((a) => {
-    sh.getRange(row, 1, 1, 4).setValues([[Utilities.formatDate(new Date(a.end), tz, 'dd.MM.yyyy'), (a.topic ? (TOPIC_TITLE[a.topic] || a.topicTitle) + (a.level ? ', рівень ' + a.level : '') : a.topicTitle), a.pct + '% (' + a.correct + '/' + a.total + ')', a.avgSec + ' с/завд.' + (a.flagged ? ' ⚡' : '')]]);
+    sh.getRange(row, 1, 1, 4).setValues([[Utilities.formatDate(new Date(a.end), tz, 'dd.MM.yyyy'), (a.topic ? (TOPIC_TITLE[a.topic] || a.topicTitle) + (a.level ? ', рівень ' + a.level + (a.variant === 'hard' ? ' 💎 складніший' : '') : '') : a.topicTitle), a.pct + '% (' + a.correct + '/' + a.total + ')', a.avgSec + ' с/завд.' + (a.flagged ? ' ⚡' : '')]]);
     row++;
   });
   SpreadsheetApp.flush();
