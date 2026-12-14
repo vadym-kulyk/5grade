@@ -231,12 +231,17 @@ const heatC = (v) => (v == null ? "" : `hsl(${Math.round(v * 1.1)}, 70%, ${88 - 
 const short = (t = "") => t.replace(/^Моніторингова робота:\s*/, "");
 
 // 🛠 Завдання, у яких була хибна правильна відповідь: учнів, що відповіли правильно, але отримали «помилку», перераховуємо
-const FIXES = [{ mid: "r_fonetyka", id: "mf29", right: "1", what: "«Скільки м’яких приголосних у слові «зелень»?» — правильно 1 (лише [н΄])" }];
+const FIXES = [
+  { mid: "r_fonetyka", id: "mf29", right: ["1"], what: "«Скільки м’яких приголосних у слові «зелень»?» — правильно 1 (лише [н΄])" },
+  { mid: "r_fonetyka", id: "mf17", right: ["коня", "немає коня", "нема коня"], what: "«Утвори форму: кінь — немає …» — зараховуємо «коня», «немає коня» і «нема коня»" },
+];
+// так само, як звіряє відповіді quiz.js
+const normAns = (s) => String(s ?? "").toLowerCase().replace(/[ʼ'`´‘]/g, "’").replace(/[«»"„“”]/g, "").replace(/\s+/g, " ").replace(/[.!?]$/, "").trim();
 function pendingFixes(at) {
   const out = [];
   for (const f of FIXES) for (const a of at) {
     if (a.monitoringId !== f.mid) continue;
-    const i = (a.answers || []).findIndex((x) => x.id === f.id && !x.ok && String(x.given ?? "").trim() === f.right);
+    const i = (a.answers || []).findIndex((x) => x.id === f.id && !x.ok && f.right.includes(normAns(x.given)));
     if (i >= 0) out.push({ a, i, f });
   }
   return out;
@@ -250,7 +255,8 @@ async function applyFixes(list, redraw) {
     upd[`${base}/correct`] = correct; upd[`${base}/pct`] = pct;
     if (!a.unfinished) { // незавершеній спробі монети нарахуються, коли учень її допише
       const xp = 10 + (correct === a.total ? 100 : 0);
-      upd[`${base}/coins`] = (a.coins || 0) + coins; upd[`${base}/xp`] = (a.xp || 0) + xp;
+      a.coins = (a.coins || 0) + coins; a.xp = (a.xp || 0) + xp; // у тій самій спробі може бути кілька виправлень
+      upd[`${base}/coins`] = a.coins; upd[`${base}/xp`] = a.xp;
       const g = (gain[a.uid] ||= { coins: 0, xp: 0 }); g.coins += coins; g.xp += xp;
     }
     Object.assign(x, { ok: true, coins }); Object.assign(a, { correct, pct });
@@ -262,7 +268,7 @@ async function applyFixes(list, redraw) {
     const xp = await runTransaction(r(`users/${uid}/xp`), (v) => (v || 0) + g.xp);
     await set(r(`public/${uid}/xp`), xp.snapshot.val());
   }
-  toast(`✓ Перераховано спроб: ${list.length}.${Object.keys(gain).length ? ` Монети додано: ${[...new Set(list.filter((x) => !x.a.unfinished).map((x) => x.a.name))].join(", ")}.` : ""}`, "win", 8000);
+  toast(`✓ Зараховано відповідей: ${list.length}.${Object.keys(gain).length ? ` Монети додано: ${[...new Set(list.filter((x) => !x.a.unfinished).map((x) => x.a.name))].join(", ")}.` : ""}`, "win", 8000);
   redraw();
 }
 
@@ -303,11 +309,11 @@ export function monitoringView({ students, data, openStudent, redraw }) {
   const kpi = (ic, v, l) => h("div.kpi.card", h("span", ic), h("b", v), h("small", l));
   const pctCell = (v) => h("td.mono.center", { style: { background: heatC(v) } }, v == null ? "—" : v + "%");
 
-  const fixes = pendingFixes(at);
+  const fixes = pendingFixes(data.attempts.filter((a) => a.type === "monitoring")); // усі класи, не лише вибраний
   return [
     fixes.length ? h("section.card.warnbox", h("h2", "🛠 Виправлене завдання — треба перерахувати"),
       [...new Set(fixes.map((x) => x.f.what))].map((t) => h("p", t)),
-      h("p.note", `Учні, які відповіли правильно, але отримали «помилку»: ${[...new Set(fixes.map((x) => x.a.name))].join(", ")} (спроб: ${fixes.length}). Кожному додамо бал у результат роботи і ${ECONOMY.firstSolve} 🪙 за відповідь.`),
+      h("p.note", `Учні, які відповіли правильно, але отримали «помилку»: ${[...new Set(fixes.map((x) => x.a.name))].join(", ")} (відповідей: ${fixes.length}). Кожному додамо бал у результат роботи і ${ECONOMY.firstSolve} 🪙 за відповідь.`),
       h("button.btn.btn--primary", { onclick: (e) => { e.target.disabled = true; applyFixes(fixes, redraw); } }, "Перерахувати й додати бали")) : null,
     h("section.card", h("h2", "📋 Усі моніторингові роботи"),
       h("p.note", "Натисни на роботу, щоб побачити результати кожного учня й найважчі завдання. Відсоток — середнє з найкращих спроб учнів."),
