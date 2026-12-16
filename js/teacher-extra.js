@@ -1,14 +1,46 @@
 // Кабінет учителя: перегляд будь-якого завдання і живі питання учням.
 import { ECONOMY } from "./config.js";
-import { h, toast, fmtTime, fmtDate, confirmBox, num } from "./ui.js";
+import { h, toast, fmtTime, fmtDate, confirmBox, num, modal } from "./ui.js";
 import { r, push, update, remove, onValue, set, runTransaction } from "./fb.js";
 import { makeBoard, theoryBlock, setStrokes, paint, packPts } from "./board.js";
-import { renderTask, kindLabel } from "./quiz.js";
-import { topicById, sectionById, shortTitle } from "../content/index.js";
+import { renderTask, kindLabel, taskLabel, rightAnswer } from "./quiz.js";
+import { topicById, sectionById, shortTitle, loadTopic as loadTopicFull, allTasks } from "../content/index.js";
 import { monWorks, monWork, MON_SECTION, secWork } from "../content/monitoring/index.js";
 
 // Виходи зі сторінки під час спроби
 export const awayFmt = (sec) => (sec >= 60 ? `${Math.floor(sec / 60)} хв ${sec % 60} с` : `${sec || 0} с`);
+// 📄 Робота учня: кожне завдання спроби — відповідь учня, правильна відповідь, час
+async function findTaskFull(topic, id) {
+  const T = await loadTopicFull(topic).catch(() => null);
+  const t = T && allTasks(T).find((x) => x.id === id);
+  if (t) return t;
+  for (const w of [...monWorks(topic), ...MON_SECTION]) {
+    const m = await import(`../content/monitoring/${w.id}.js`).catch(() => null);
+    const x = m?.default.tasks.find((y) => y.id === id);
+    if (x) return x;
+  }
+  return null;
+}
+export async function openWork(a) {
+  const ans = a.answers || [];
+  const tasks = await Promise.all(ans.map((x) => (x.topic ? findTaskFull(x.topic, x.id) : null)));
+  const title = a.type === "level" ? `${shortTitle(topicById[a.topic] || { title: a.topicTitle })} · рівень ${a.level}${a.variant === "hard" ? " · 💎 складніший" : ""}` : short(a.topicTitle);
+  modal(h("div.work",
+    h("h2", `${a.name} · ${a.cls}`),
+    h("p", h("b", title), h("span.note", ` · ${fmtDate(a.end)} ${fmtTime(a.end)}${a.attemptNo ? ` · спроба № ${a.attemptNo}` : ""}`)),
+    h("p", h("b.mono", `${a.pct}%`), ` — правильно ${a.correct} з ${a.total}`, a.unfinished ? h("span.note", ` · ⚠️ перервано: відповів(-ла) на ${ans.length}`) : null,
+      a.durSec ? h("span.note", ` · ${Math.floor(a.durSec / 60)} хв ${a.durSec % 60} с`) : null),
+    ans.length ? h("div.tablewrap", h("table.tbl.work__tbl",
+      h("thead", h("tr", ["№", "Завдання", "Відповідь учня", "", "Правильна відповідь", "Час"].map((x) => h("th", x)))),
+      h("tbody", ans.map((x, k) => { const t = tasks[k]; return h(`tr${x.ok ? "" : ".work__bad"}`,
+        h("td.mono.center", k + 1),
+        h("td", t ? taskLabel(t) : x.q),
+        h("td", x.given ?? h("span.note", "—")),
+        h("td.center", h(`span.ddot${x.ok ? ".ok" : ".bad"}`, x.ok ? "✓" : "✗")),
+        h("td", t ? rightAnswer(t) : h("span.note", "—")),
+        h("td.mono", `${num(Math.round((x.sec || 0) * 10) / 10)} с`, x.fast ? " ⚡" : "", x.hint ? " 💡" : "", x.leaves ? ` 👀${x.leaves}` : "")); })))) : h("p.note", "Учень ще не відповів на жодне завдання."),
+    h("p.note", "⚡ — відповів(-ла) дуже швидко · 💡 — підказка · 👀 — виходив(-ла) зі сторінки")), { wide: true });
+}
 export const awayDetail = (a) => (a.answers || []).map((x, k) => (x.leaves ? `№${k + 1}: ${x.leaves}× · ${awayFmt(x.away || 0)}${x.ok ? " · правильно" : " · помилка"}` : null)).filter(Boolean).join("\n");
 
 // ---------- 📖 Перегляд завдань ----------
@@ -338,9 +370,9 @@ export function monitoringView({ students, data, openStudent, redraw }) {
         h("tbody", rows.map(({ uid, u, s }) => h(`tr${s ? "" : ".mon__none"}`,
           h("td", h("a", { href: "#/teacher", onclick: (e) => { e.preventDefault(); openStudent(uid); } }, u.name)), h("td", u.cls),
           s ? pctCell(s.best) : h("td.note", "не писав(-ла)"), s ? pctCell(s.last.pct) : h("td"),
-          h("td", s ? h("div.tries", [...s.all].sort((x, y) => x.start - y.start).map((a, k) => h("span.try", {
-            style: { background: heatC(a.pct) },
-            title: `Спроба ${k + 1} · ${fmtDate(a.end)} ${fmtTime(a.end)}\n${a.correct} з ${a.total} правильно${a.unfinished ? ` · ⚠️ перервано (відповів(-ла) на ${a.answered ?? a.answers?.length ?? 0})` : ""}${a.flagged ? " · ⚡" : ""}`,
+          h("td", s ? h("div.tries", [...s.all].sort((x, y) => x.start - y.start).map((a, k) => h("button.try", {
+            style: { background: heatC(a.pct) }, onclick: () => openWork(a),
+            title: `Натисни, щоб переглянути роботу\nСпроба ${k + 1} · ${fmtDate(a.end)} ${fmtTime(a.end)}\n${a.correct} з ${a.total} правильно${a.unfinished ? ` · ⚠️ перервано (відповів(-ла) на ${a.answered ?? a.answers?.length ?? 0})` : ""}${a.flagged ? " · ⚡" : ""}`,
           }, `${a.pct}%${a.unfinished ? "⚠️" : ""}`))) : ""),
           h("td.mono.center", s?.n || ""), h("td.mono", s ? `${num(Math.round((s.sec / s.n) * 10) / 10)} с` : ""), h("td.center", s?.fast || ""),
           h("td.center", { title: s?.last ? awayDetail(s.last) : "" }, s?.leaves ? `${s.leaves} · ${awayFmt(s.awaySec)}` : ""),

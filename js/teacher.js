@@ -6,7 +6,7 @@ import { SECTIONS, TOPICS, topicById, shortTitle, loadTopic, allTasks } from "..
 import { rankOf, topicPct, BADGES, diamondsOf } from "./game.js";
 import { taskLabel, rightAnswer } from "./quiz.js";
 import { QUEST, questId } from "../content/quest/halloween.js";
-import { previewView, liveView, startTeacherLive, stageBar, boardView, monitoringView, awayFmt, awayDetail } from "./teacher-extra.js";
+import { previewView, liveView, startTeacherLive, stageBar, boardView, monitoringView, awayFmt, awayDetail, openWork } from "./teacher-extra.js";
 import { monWorks, MON_SECTION } from "../content/monitoring/index.js";
 import { detailView, focusDetail } from "./teacher-detail.js";
 import { parentsView } from "./teacher-parents.js";
@@ -285,14 +285,14 @@ function attemptsView() {
   function drawT() {
     const rs = rows();
     box.replaceChildren(h("p.note", `Знайдено спроб: ${rs.length}`), h("div.tablewrap", h("table.tbl",
-      h("thead", h("tr", ["Дата", "Учень", "Клас", "Що", "Спроба №", "Результат", "Тривалість", "Сер. на завдання", "Швидких", "👀 Виходи", "Підказок", "Монети"].map((x) => h("th", x)))),
+      h("thead", h("tr", ["Дата", "Учень", "Клас", "Що", "Спроба №", "Результат", "Тривалість", "Сер. на завдання", "Швидких", "👀 Виходи", "Підказок", "Монети", ""].map((x) => h("th", x)))),
       h("tbody", rs.slice(0, 500).map((a) => h(`tr${a.flagged ? ".flag" : ""}`,
         h("td", `${fmtDate(a.end)} ${fmtTime(a.end)}`), h("td", a.name), h("td", a.cls),
         h("td", what(a)), h("td.mono.center", a.attemptNo),
         h("td", h("b", `${a.pct}%`), ` ${a.correct}/${a.total}`),
         h("td.mono", `${Math.floor(a.durSec / 60)}:${String(a.durSec % 60).padStart(2, "0")}`),
         h("td.mono", `${num(a.avgSec)} с`), h("td.center", a.fast ? `⚡ ${a.fast}` : ""),
-        h("td.center.away", { title: awayDetail(a) }, a.leaves ? `👀 ${a.leaves} · ${awayFmt(a.awaySec)}` : ""), h("td.center", a.hints || ""), h("td.mono", a.coins)))))));
+        h("td.center.away", { title: awayDetail(a) }, a.leaves ? `👀 ${a.leaves} · ${awayFmt(a.awaySec)}` : ""), h("td.center", a.hints || ""), h("td.mono", a.coins), h("td", h("button.btn.btn--small", { onclick: () => openWork(a) }, "📄 Робота"))))))));
   }
   const view = [
     h("div.filters.card",
@@ -386,8 +386,8 @@ function studentView() {
       at.some((a) => a.leaves) ? h("p.warnbox", `👀 Виходив(-ла) зі сторінки під час завдань: ${at.reduce((s, a) => s + (a.leaves || 0), 0)} раз(и) у ${at.filter((a) => a.leaves).length} спробах, разом ${awayFmt(at.reduce((s, a) => s + (a.awaySec || 0), 0))}.`) : null,
       h("section", h("h2", "Значки"), h("div.badges.badges--small", BADGES.filter((b) => u.badges?.[b.id]).map((b) => h("div.badgecard.got", h("span.badgecard__i", b.icon), h("b", b.title)))), !Object.keys(u.badges || {}).length && h("p.note", "Ще немає.")),
       h("section", h("h2", "Останні спроби"), h("div.tablewrap", h("table.tbl",
-        h("thead", h("tr", ["Дата", "Що", "Результат", "Час", "Сер. на завдання", "⚡", "👀"].map((x) => h("th", x)))),
-        h("tbody", at.slice(0, 25).map((a) => h("tr", h("td", fmtDate(a.end)), h("td", what(a)), h("td", `${a.pct}% (${a.correct}/${a.total})`), h("td.mono", `${Math.round(a.durSec / 60)} хв`), h("td.mono", `${num(a.avgSec)} с`), h("td", a.flagged ? "⚡" : ""), h("td", { title: awayDetail(a) }, a.leaves ? `${a.leaves} · ${awayFmt(a.awaySec)}` : ""))))))),
+        h("thead", h("tr", ["Дата", "Що", "Результат", "Час", "Сер. на завдання", "⚡", "👀", ""].map((x) => h(x ? "th" : "th.noprint", x)))),
+        h("tbody", at.slice(0, 25).map((a) => h("tr", h("td", fmtDate(a.end)), h("td", what(a)), h("td", `${a.pct}% (${a.correct}/${a.total})`), h("td.mono", `${Math.round(a.durSec / 60)} хв`), h("td.mono", `${num(a.avgSec)} с`), h("td", a.flagged ? "⚡" : ""), h("td", { title: awayDetail(a) }, a.leaves ? `${a.leaves} · ${awayFmt(a.awaySec)}` : ""), h("td.noprint", h("button.btn.btn--small", { onclick: () => openWork(a) }, "📄 Робота")))))))),
       h("footer.report__foot", "Дослівно · Українська мова 5 клас · за підручником А. Онатій, Т. Ткачук · Створено Вадимом Куликом")),
   ];
 }
