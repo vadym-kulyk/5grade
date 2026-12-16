@@ -154,7 +154,7 @@ ITEMS.push(...[
   C("skin", "grinch", "Грінч", 2000, { color: "#7fb83d", grinch: true }),
   C("hat", "santa", "Шапка Санти", 400, { style: "santa" }), C("hat", "elf", "Ковпак ельфа", 250, { style: "elf" }), C("hat", "tophat", "Циліндр сніговика", 300, { style: "tophat" }), C("hat", "earmuffs", "Хутряні навушники", 150, { style: "earmuffs" }),
   C("hairAcc", "antlers", "Оленячі ріжки", 200, { style: "antlers" }), C("hairAcc", "snowclip", "Заколка-сніжинка", 120, { style: "snowclip" }),
-  C("facedeco", "beard", "Борода Санти", 300, { style: "beard" }), C("facedeco", "frost", "Морозні щічки", 150, { style: "frost" }),
+  C("facedeco", "beard", "Борода Санти", 300, { style: "beard" }), C("facedeco", "frost", "Морозні щічки", 150, { style: "frost" }), C("facedeco", "carrot", "Ніс сніговика (морквина)", 250, { style: "carrot" }),
   C("top", "santa", "Костюм Санти", 600, { pattern: "santa", color: "#c8102e" }), C("top", "elf", "Костюм ельфа", 400, { pattern: "elf", color: "#2e8b3a" }),
   C("top", "xmas-sweater", "Різдвяний светр", 300, { pattern: "xmas", color: "#c8102e" }), C("top", "snowman", "Костюм сніговика", 350, { pattern: "snowman", color: "#f4f6fb" }),
   C("top", "gingerbread", "Пряничний костюм", 350, { pattern: "ginger", color: "#b8743a" }), C("top", "furcoat", "Біла шубка", 500, { pattern: "fur", color: "#f2f0f6" }),
@@ -334,7 +334,7 @@ function drawDeco(g, style) {
     case "web": g.strokeStyle = "rgba(30,27,38,.8)"; g.lineWidth = 0.7; for (let k = 0; k < 6; k++) { const a = Math.PI / 2 + (k / 5) * (Math.PI / 2); g.beginPath(); g.moveTo(58, 52); g.lineTo(58 + Math.cos(a) * 16, 52 - Math.sin(a) * 16); g.stroke(); } for (const r of [5, 10, 15]) { g.beginPath(); g.arc(58, 52, r, Math.PI, 1.5 * Math.PI); g.stroke(); } break;
     case "scar": blush(0.15); g.strokeStyle = "#5a3a2a"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(8, 14); g.lineTo(26, 18); g.stroke(); for (let x = 10; x <= 24; x += 4) { g.beginPath(); g.moveTo(x, 12.5); g.lineTo(x + 1, 19.5); g.stroke(); } break;
     case "frost": g.fillStyle = "rgba(120,180,255,.45)"; for (const x of [14, 50]) { g.beginPath(); g.ellipse(x, 38, 5, 2.6, 0, 0, 7); g.fill(); } star(g, 52, 46, 3.5, "#bfe3ff"); star(g, 10, 20, 2.5, "#bfe3ff"); break;
-    case "beard": blush(0.3); break;
+    case "beard": case "carrot": blush(0.3); break;
     case "rainbow": blush(0.25); ["#e2445c", "#f7a51a", "#f7c915", "#99cc00", "#58b4f0", "#9d6bdb"].forEach((c, i) => { g.strokeStyle = c; g.lineWidth = 1.1; g.beginPath(); g.arc(51, 44, 7 - i * 1.1, Math.PI, 2 * Math.PI); g.stroke(); }); break;
   }
   g.restore();
@@ -496,6 +496,7 @@ export function buildAvatar(cfg) {
   addNeck(g, get("neck").style);
   addHat(head, get("hat").style);
   addGlasses(head, get("glasses").style);
+  if (get("facedeco").style === "carrot") addCarrotNose(head);
   addBack(g, get("back").style);
   // До трьох улюбленців: основний (pet) + додаткові (pets)
   const petIds = [a.pet, ...(Array.isArray(a.pets) ? a.pets : [])].filter((id, i, arr) => id && id !== "pet.none" && itemById[id]?.cat === "pet" && arr.indexOf(id) === i).slice(0, 3);
@@ -593,6 +594,12 @@ function addHat(head, style) {
   }
 }
 
+// Морквяний ніс сніговика: помаранчевий конус уперед з обличчя
+function addCarrotNose(head) {
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.3, 10), mat("#ff7a1a"));
+  nose.rotation.x = Math.PI / 2; // вістрям уперед
+  head.add(at(nose, 0, -0.04, 0.28 + 0.15));
+}
 function addGlasses(head, style) {
   if (style === "none") return;
   const add = (mesh, x, y, z) => head.add(at(mesh, x, y, z));
