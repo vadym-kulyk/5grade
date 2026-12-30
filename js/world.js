@@ -6,8 +6,9 @@ import { buildAvatar, petFollower, buildSleigh, santaDressed, SLEIGH_NEEDS, item
 import { awardBadges, owns } from "./store.js";
 import { SECTIONS, TOPICS, shortTitle } from "../content/index.js";
 import { rankOf } from "./game.js";
-import { halloweenOn, winterOn } from "./config.js";
+import { halloweenOn, winterOn, newYearOn } from "./config.js";
 import { setupQuest } from "./hwquest.js";
+import { setupNyQuest } from "./nyquest.js";
 import { buildOutdoor, labelSprite, LAKES } from "./outdoor.js";
 import { recordBoard, rink, snowFight, openAdvent, openTame, giftPile, fmtT } from "./fun.js";
 import { buildWinter, hallTree, snowballs, sledModel } from "./winter.js";
@@ -88,9 +89,10 @@ export function openWorld(state) {
   const padBtn = (txt, k) => h("button.flypad__b", { onpointerdown: (e) => { e.preventDefault(); pad[k] = true; }, onpointerup: () => (pad[k] = false), onpointerleave: () => (pad[k] = false) }, txt);
   const flyPad = h("div.flypad", padBtn("⬆️", "up"), padBtn("⬇️", "down"));
   const WINTER = winterOn(state.settings);
+  const NY = newYearOn(state.settings); // 🎄 новорічний квест: ялинка на площі, подарунки, сніжки
   let jumpReq = false;
   const jumpBtn = h("button.jumpbtn", { onpointerdown: (e) => { e.preventDefault(); if (!padUi?.editing()) jumpReq = true; } }, "⤒", h("small", "стрибок"));
-  const snowBtn = WINTER ? h("button.snowbtn", { onpointerdown: (e) => { e.preventDefault(); throwSnow(); } }, "❄️", h("small", "сніжка")) : null;
+  const snowBtn = WINTER || NY ? h("button.snowbtn", { onpointerdown: (e) => { e.preventDefault(); throwSnow(); } }, "❄️", h("small", "сніжка")) : null;
   const cpBtn = h("button.btn.btn--small.cpbtn", { onclick: () => toCheckpoint() }, "🚩 До контрольної точки");
   const padUi = padLayout(stick, jumpBtn);
   const houseBar = h("div.housebar");
@@ -162,6 +164,8 @@ export function openWorld(state) {
   // Таємна кімната з квестом (лише в геловінський час)
   const quest = HW ? setupQuest({ scene, walls, uid, teleport: (p) => { me.floor = 0; me.x = p.x; me.z = p.z; me.ry = p.ry; camYaw = p.ry + Math.PI; sendPresence(true); } }) : null;
   if (quest) { document.querySelector(".world")?.append(quest.panel); document.querySelector(".world__bottom")?.prepend(quest.lightUi); quest.setMe(() => ({ x: me.x, y: me.y, z: me.z, broom: me.fly && u.avatar?.back === "back.broom" })); }
+  const nyq = NY ? setupNyQuest({ scene, uid }) : null;
+  if (nyq) document.querySelector(".world")?.append(nyq.panel);
 
   // ---------- Мій персонаж ----------
   const me = { x: (Math.random() - 0.5) * 8, z: 6 + Math.random() * 4, ry: Math.PI, mv: 0, y: 0, vy: 0, sup: 0, grounded: true, on: null, floor: 0, base: 0, fly: false, model: buildAvatar(u.avatar), action: null, actionT: 0 };
@@ -411,14 +415,14 @@ export function openWorld(state) {
       toast(`🎉 Слово «${w}» зібрано!${r.gain ? ` +${r.gain} 🪙` : ""}`, "win", 5000);
     }
   };
-  if (location.search.includes("emu=1")) window.__w = { me, big, bigRink, goFloor, out, school, startHunt, renderer, collide, solids, parkour, tower, village, support, get throwSnow() { return throwSnow; }, get run() { return run; }, get sled() { return sled; }, startSled: () => startSled(), get myHits() { return myHits; }, setCam: (y, p) => { camYaw = y; camPitch = p; } }; // лише для тестів в емуляторі
+  if (location.search.includes("emu=1")) window.__w = { me, big, bigRink, goFloor, out, school, startHunt, renderer, collide, solids, parkour, tower, village, support, get throwSnow() { return throwSnow; }, get nyq() { return nyq; }, get run() { return run; }, get sled() { return sled; }, startSled: () => startSled(), get myHits() { return myHits; }, setCam: (y, p) => { camYaw = y; camPitch = p; } }; // лише для тестів в емуляторі
   out.setOnGoal((sc) => { toast(`⚽ ГОЛ! Рахунок ${sc[0]} : ${sc[1]}`, "win", 3000); if (out.nearField(me.x, me.z)) emote("⚽ Гол!", "jump"); });
   // Спільний м’яч: хто вдарив — той розсилає стан м’яча, решта його підхоплює
   out.setOnKick((b) => { me.bl = { ...b, t: Date.now() }; sendPresence(true); });
   // ---------- ❄️ Сніжки ----------
   let snowCd = 0;
   function throwSnow() {
-    if (!WINTER) return;
+    if (!WINTER && !NY) return;
     const now = performance.now(); if (now < snowCd) return; snowCd = now + 550;
     me.ry = camYaw + Math.PI; // кидаємо туди, куди дивиться камера
     const y = me.y + 1.5;
@@ -428,6 +432,7 @@ export function openWorld(state) {
   }
   const frost = () => document.querySelector(".world .frost");
   function snowHit(x, y, z, owner) {
+    if (nyq?.snowHit(x, y, z, owner)) return true;
     if (owner !== uid && Math.hypot(x - me.x, z - me.z) < 0.75 && y > me.y && y < me.y + 2.1) {
       me.hit = { by: owner, t: Date.now() };
       const f = frost(); f?.classList.remove("on"); void f?.offsetWidth; f?.classList.add("on");
@@ -714,6 +719,7 @@ export function openWorld(state) {
     out.tick(t, dt, me.floor === 0 ? me : null);
     hwTick?.(t, me);
     quest?.tick(t);
+    nyq?.tick(t);
 
     for (const o of others.values()) {
       o.x += (o.tx - o.x) * Math.min(1, dt * 8);
@@ -744,9 +750,10 @@ export function openWorld(state) {
     if (!nearDoor && me.floor === 0 && !inB) nearDoor = plotSpot();
     if (!nearDoor && me.floor === 0 && !inB) for (const s of out.spots) { const [sx, sz] = out.animalPos(s); if (Math.hypot(sx - me.x, sz - me.z) < s.r) { nearDoor = s; break; } }
     if (out.hunt.on && (t * 3 | 0) !== drawHunt.k) { drawHunt.k = t * 3 | 0; drawHunt(); }
-    const qi = quest && me.floor === 0 ? quest.interacts(me) : null;
+    const qi = (quest && me.floor === 0 ? quest.interacts(me) : null) || (nyq && me.floor === 0 && !inB ? nyq.interacts(me) : null);
     if (qi) nearDoor = qi;
     quest?.panel.classList.toggle("on", me.floor === 0 && quest.inRoom(me));
+    nyq?.panel.classList.toggle("on", me.floor === 0 && !inB);
     prompt.classList.toggle("on", !!nearDoor);
     if (qi) prompt.replaceChildren(h("b", qi.label), h("span", qi.sub));
     else if (nearDoor) prompt.replaceChildren(h("b", nearDoor.label), h("span", nearDoor.sub || (nearDoor.topic ? (nearDoor.topic.ready ? "Натисни E або сюди — відкрити тему" : "🚧 3D-гра незабаром") : nearDoor.game ? `Натисни E — грати «${GAMES[nearDoor.game].title}» 🎮` : nearDoor.info ? "Натисни E — дізнатися цікаве" : "")));
@@ -770,6 +777,7 @@ export function openWorld(state) {
     off(presRef); off(setsRef); off(r("chat")); off(r("houses")); off(r(".info/serverTimeOffset"));
     if (fun) { fun.skateRec.dispose(); fun.bigRec.dispose(); fun.fight.dispose(); }
     quest?.dispose();
+    nyq?.dispose();
     remove(myRef);
     renderer.dispose();
   };

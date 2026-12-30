@@ -42,6 +42,7 @@ export const BADGES = [
   { id: "stylist", icon: "👗", title: "Стиліст", text: "Мати 15 речей" },
   { id: "explorer", icon: "🏫", title: "Дослідник школи", text: "Зайти в 3D-школу" },
   { id: "hwQuest", icon: "🎃", title: "Таємна кімната", text: "Разом із класом пройти геловінський квест" },
+  { id: "nyQuest", icon: "🌟", title: "Зірка для ялинки", text: "Разом із класом пройти новорічний квест" },
   { id: "diamond1", icon: "💎", title: "Перший діамант", text: "10 з 10 у складнішому варіанті будь-якого рівня" },
   { id: "diamond10", icon: "💍", title: "Скарбничка", text: "Зібрати 10 діамантів" },
   { id: "diamondTopic", icon: "💠", title: "Діамантова тема", text: "Усі 5 складніших рівнів теми на 10 з 10" },
@@ -109,6 +110,7 @@ export function newBadges(user, progress, extra = {}) {
   give("stylist", Object.keys(user.owned || {}).length >= 15);
   give("explorer", extra.explorer);
   give("hwQuest", extra.hwQuest);
+  give("nyQuest", extra.nyQuest);
   const dm = diamondsOf(progress);
   give("diamond1", dm >= 1);
   give("diamond10", dm >= 10);

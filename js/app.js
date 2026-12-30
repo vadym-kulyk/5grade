@@ -1,7 +1,7 @@
 // Головний модуль: маршрути та сторінки учня.
 import { h, $, mount, toast, modal, shuffle, pct, ring, bar, gem, fmtDate, fmtTime, today, num, groupedBars, wordmark } from "./ui.js";
-import { watchAuth, logout, studentLogin, studentRegister, changePin, isTeacher, read, write, errText } from "./fb.js";
-import { CLASSES, ECONOMY, LEVELS_PER_TOPIC, TASKS_PER_LEVEL, HARD_ICON, halloweenOn, christmasOn } from "./config.js";
+import { watchAuth, logout, studentLogin, studentRegister, changePin, isTeacher, read, write, errText, r, runTransaction } from "./fb.js";
+import { CLASSES, ECONOMY, LEVELS_PER_TOPIC, TASKS_PER_LEVEL, HARD_ICON, halloweenOn, christmasOn, newYearOn, nyYear } from "./config.js";
 import { state, onChange, bindStudent, unbind, saveSession, liveAttempt, resumable, loadAttempts, buyItem, owns, saveAvatar, savePreset, awardBadges, settleAvatar } from "./store.js";
 import { RANKS, rankOf, BADGES, badgeById, topicPct, overall, diamondsOf } from "./game.js";
 import { SECTIONS, TOPICS, topicById, sectionById, shortTitle, loadTopic, allTasks, BOOK } from "../content/index.js";
@@ -248,6 +248,7 @@ function home() {
           stat("🔥", u.streak?.count || 0, "днів поспіль"), stat("💯", `${o.done}/${o.ready}`, "тем на 100 %"), h("div.stat.stat--gem", h("b.gemstat", gem(20), diamondsOf(p)), h("small", "діамантів")))),
       h("div.hero__ring", ring(o.avg, 120, 12), h("div.note", "середній прогрес"))),
 
+    newYearOn(state.settings) && nyCard(),
     warmCard(),
     assigned.length || myHard.length ? h("section.card.assign",
       h("h2", "Завдання із саморозвитку"),
@@ -444,6 +445,37 @@ function resultPage(res, T, links) {
 
 // ---------- Робота над помилками ----------
 // ☀️ Розминка дня: 5 завдань — помилки до повторення, слабші теми й одне з засвоєної теми
+// 🎆 Новий рік: привітання на головній і разовий подарунок — 1000 🪙 кожному учневі
+const NY_GIFT = 1000;
+function nyCard() {
+  setTimeout(nyGift, 300);
+  return h("section.card.nycard",
+    h("div.nycard__garland", Array.from({ length: 18 }, () => h("i"))),
+    h("h2", `🎆 З Новим ${nyYear()} роком!`),
+    h("p", "Новорічний квест «Зірка для ялинки» чекає в 3D-школі. Хуртовина Помилок погасила ялинку класу на площі з фонтаном і розкидала світом 6 подарунків. Знайди свій подарунок за кольоровим променем світла, розвій Хуртовину сніжками й допоможи класу запалити зірку!"),
+    h("a.btn.btn--primary", { href: "#/school" }, "🎄 До квесту в 3D-школі"));
+}
+let nyBusy = false;
+async function nyGift() {
+  const key = `ny${nyYear()}`;
+  if (nyBusy || !state.uid || state.user?.gifts?.[key]) return;
+  nyBusy = true;
+  try {
+    // Спершу позначка «подарунок отримано» (лише один раз, навіть якщо відкрито кілька вкладок), потім монети
+    const res = await runTransaction(r(`users/${state.uid}/gifts/${key}`), (v) => (v ? undefined : Date.now()));
+    if (!res.committed) return;
+    await runTransaction(r(`users/${state.uid}/coins`), (c) => (c || 0) + NY_GIFT);
+    modal(h("div.center.nygift",
+      h("div.result__big", "🎁"),
+      h("h2", `З Новим ${nyYear()} роком, ${state.user.name}!`),
+      h("p", "Ви чудово попрацювали цього півріччя: розгадали звуки й букви, приборкали наголоси й чергування. Хай новий рік буде щедрим на відкриття, дружбу й усмішки, а українська мова стане вашою суперсилою!"),
+      h("p.nygift__sum", `+${NY_GIFT} 🪙`),
+      h("p", "Це новорічний подарунок для тебе. Витрачай із радістю!"),
+      h("p.note", "З найкращими побажаннями — твій учитель української мови 🎄")));
+  } catch (e) { toast(errText(e), "warn"); }
+  finally { nyBusy = false; }
+}
+
 function warmCard() {
   const w = state.user.warm || {}, done = w.last === today();
   const streak = w.last === today() || w.last === today(Date.now() - 864e5) ? w.streak || 0 : 0;

@@ -1197,3 +1197,20 @@ details.deleted { margin-top: 14px; } details.deleted summary { cursor: pointer;
 @media (prefers-reduced-motion: reduce) { .warm__sun { animation: none; } }
 
 /* Снігопад на сторінках (js/snow.js) */
+
+/* 🎆 Новий рік: привітання на головній, подарунок, панель квесту */
+.nycard { position: relative; overflow: hidden; background: linear-gradient(135deg, #12305a, #1d4f8a 60%, #2a6aa8); color: #f2f8ff; border: 0; padding-top: 34px; }
+.nycard h2 { color: #ffe08a; margin: 0 0 6px; }
+.nycard p { margin: 0 0 12px; color: #dcebff; }
+.nycard__garland { position: absolute; left: 0; right: 0; top: 6px; display: flex; justify-content: space-around; pointer-events: none; }
+.nycard__garland::before { content: ""; position: absolute; left: 0; right: 0; top: 2px; border-top: 2px solid rgba(255, 255, 255, .35); border-radius: 50%; height: 14px; }
+.nycard__garland i { width: 10px; height: 14px; border-radius: 50% 50% 45% 45%; background: #ff4d4d; box-shadow: 0 0 8px currentColor; color: #ff4d4d; animation: nyblink 1.6s infinite; }
+.nycard__garland i:nth-child(4n+2) { background: #ffd54a; color: #ffd54a; animation-delay: .4s; }
+.nycard__garland i:nth-child(4n+3) { background: #4dd2ff; color: #4dd2ff; animation-delay: .8s; }
+.nycard__garland i:nth-child(4n) { background: #7dff7a; color: #7dff7a; animation-delay: 1.2s; }
+@keyframes nyblink { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .nycard__garland i { animation: none; } }
+.nygift__sum { font-family: var(--f-display); font-size: 40px; font-weight: 800; color: #e0a800; margin: 4px 0; }
+.qpanel--ny { background: rgba(14, 36, 66, .92); border-color: #4dc3ff; color: #eef7ff; }
+.qpanel--ny .note { color: #bcd6f0; }
+.qpanel--ny .qletter.on { background: rgba(255, 213, 74, .18); border-color: #ffd54a; }

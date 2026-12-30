@@ -1,11 +1,12 @@
 // Кабінет учителя: огляд, спроби, найдовші питання, звіт учня, налаштування.
 import { h, mount, toast, pct, bar, ring, fmtDate, fmtTime, confirmBox, today, num, groupedBars, wordmark, gem, modal } from "./ui.js";
 import { watchAuth, teacherLogin, teacherRegister, teacherResetPassword, logout, isTeacher, read, write, r, remove, errText, update, ref, db, runTransaction } from "./fb.js";
-import { TEACHER_EMAIL, CLASSES, LEVELS_PER_TOPIC, TASKS_PER_LEVEL, HARD_ICON, halloweenOn, christmasOn, winterOn } from "./config.js";
+import { TEACHER_EMAIL, CLASSES, LEVELS_PER_TOPIC, TASKS_PER_LEVEL, HARD_ICON, halloweenOn, christmasOn, winterOn, newYearOn } from "./config.js";
 import { SECTIONS, TOPICS, topicById, shortTitle, loadTopic, allTasks } from "../content/index.js";
 import { rankOf, topicPct, BADGES, diamondsOf } from "./game.js";
 import { taskLabel, rightAnswer } from "./quiz.js";
 import { QUEST, questId } from "../content/quest/halloween.js";
+import { QUEST as NYQ, questId as nyQuestId } from "../content/quest/newyear.js";
 import { previewView, liveView, startTeacherLive, stageBar, boardView, monitoringView, awayFmt, awayDetail, openWork } from "./teacher-extra.js";
 import { monWorks, MON_SECTION } from "../content/monitoring/index.js";
 import { detailView, focusDetail } from "./teacher-detail.js";
@@ -401,18 +402,24 @@ function questCard() {
     h("p.note", `Вхід — світний портал на правій стіні холу (лише коли ввімкнено Геловін). У кожного класу свій квест. ${QUEST.intro} Чарівне слово: «${QUEST.word.toUpperCase()}». Нагорода кожному учаснику: 150 🪙 і значок «Таємна кімната».`),
     CLASSES.map((cls) => questClassBox(cls)));
 }
-function questClassBox(cls) {
-  const QID = questId(cls);
+// 🎄 Новорічний квест «Зірка для ялинки»
+function nyQuestCard() {
+  return h("section.card", h("h2", "🎄 Новорічний квест «Зірка для ялинки» (3D-школа)"),
+    h("p.note", `Ялинка стоїть у фонтані на площі перед школою (лише коли ввімкнено Новий рік). У кожного класу свій квест. ${NYQ.intro} Чарівне слово: «${NYQ.word.toUpperCase()}». Нагорода кожному учаснику: 200 🪙, 80 досвіду й значок «Зірка для ялинки».`),
+    CLASSES.map((cls) => questClassBox(cls, NYQ, nyQuestId, "Подарунки", "Хуртовини")));
+}
+function questClassBox(cls, Q = QUEST, qid = questId, what = "Скрині", foes = "Боси Темряви") {
+  const QUEST = Q, QID = qid(cls);
   const box = h("div", h("p.note", "Завантаження…"));
   const fill = async () => {
     const q = (await read(`quest/${QID}`)) || {}, S = q.stations || {}, D = q.bosses || {};
     box.replaceChildren(
       h("h3", `Клас ${cls}`),
-      h("p", q.done ? `✅ Квест виконано: заклинання промовив(-ла) ${q.done.name} (${fmtDate(q.done.at)} ${fmtTime(q.done.at)}).` : `Відкрито скринь: ${Object.keys(S).length} з 6.`),
-      h("ul", QUEST.stations.map((st) => h("li", `${st.icon} ${st.name} (${st.topic}) — літера «${st.letter.toUpperCase()}»: `, S[st.id] ? h("b", S[st.id].name) : h("span.note", "ще закрита")))),
-      h("p.note", "Боси Темряви: " + QUEST.bosses.map((b) => `${b.name} — ${Math.max(0, b.hp - (D[b.id]?.dmg || 0))}/${b.hp}`).join(" · ")),
+      h("p", q.done ? `✅ Квест виконано: чарівне слово промовив(-ла) ${q.done.name} (${fmtDate(q.done.at)} ${fmtTime(q.done.at)}).` : `${what} відкрито: ${Object.keys(S).length} з 6.`),
+      h("ul", QUEST.stations.map((st) => h("li", `${st.icon} ${st.name} (${st.topic}) — літера «${st.letter.toUpperCase()}»: `, S[st.id] ? h("b", S[st.id].name) : h("span.note", "ще не відкрито")))),
+      h("p.note", `${foes}: ` + QUEST.bosses.map((b) => `${b.name} — ${Math.max(0, b.hp - (D[b.id]?.dmg || 0))}/${b.hp}`).join(" · ")),
       h("div.row.gap", h("button.btn.btn--small", { onclick: fill }, "↻ Оновити"),
-        h("button.btn.btn--small", { onclick: async () => { if (await confirmBox(`Перезапустити квест для класу ${cls}? Усі скрині знову закриються, боси відновлять здоров’я, і клас зможе пройти квест заново (нагороду отримають ще раз).`)) { await remove(r(`quest/${QID}`)); toast(`Квест для ${cls} перезапущено`); fill(); } } }, `🔄 Перезапустити квест для ${cls}`)));
+        h("button.btn.btn--small", { onclick: async () => { if (await confirmBox(`Перезапустити квест для класу ${cls}? ${what} знову закриються, ${foes.toLowerCase()} відновлять сили, і клас зможе пройти квест заново (нагороду отримають ще раз).`)) { await remove(r(`quest/${QID}`)); toast(`Квест для ${cls} перезапущено`); fill(); } } }, `🔄 Перезапустити квест для ${cls}`)));
   };
   fill();
   return box;
@@ -471,11 +478,13 @@ function settingsView() {
       sw(halloweenOn(s), (v) => save("halloween", v, v ? "🎃 Геловін у 3D-школі увімкнено" : "Геловін вимкнено"), "🎃 Геловін: прикраси в 3D-школі й вкладка геловінських речей у магазині (сам вмикається 15.10–10.11)"),
       sw(winterOn(s), (v) => save("winter", v, v ? "❄️ Зиму в 3D-школі увімкнено" : "Зиму вимкнено"), "❄️ Зима в 3D-школі: сніг, ялинки, олені, сніжки, замерзлі озера (сама вмикається 10.11–28.02)"),
       sw(christmasOn(s), (v) => save("christmas", v, v ? "🎄 Різдвяні речі в магазині увімкнено" : "Різдво вимкнено"), "🎄 Різдво: вкладка різдвяних речей у магазині, Грінч і сани Санти з оленями (саме вмикається 1.12–20.01)"),
+      sw(newYearOn(s), (v) => save("newyear", v, v ? "🎆 Новий рік увімкнено" : "Новий рік вимкнено"), "🎆 Новий рік: привітання й подарунок 1000 🪙 на головній (кожен учень отримує один раз), новорічний квест у 3D-школі (сам вмикається 25.12–14.01)"),
       sw(s.chatEnabled === true, (v) => save("chatEnabled", v, v ? "Чат увімкнено" : "Чат вимкнено"), "Дозволити учням писати в чат у 3D-школі"),
       h("p.note", "Готові фрази й емоції працюють завжди. Вільний чат — лише коли ти дозволиш. Нецензурні слова автоматично замінюються на ***."),
       h("button.btn.btn--small", { onclick: async () => { if (await confirmBox("Очистити всю історію чату?")) { await remove(r("chat")); toast("Чат очищено"); } } }, "🧹 Очистити чат"),
       sw(s.leaderboard === true, (v) => save("leaderboard", v), "Показувати рейтинг класу (п’ятірка лідерів, інші бачать лише своє місце)")),
     namesCard(),
+    nyQuestCard(),
     questCard(),
     h("section.card", h("h2", "📋 Моніторингові роботи"),
       h("p.note", "Відкрий роботу — учні побачать її на головній. Завдання беруться з усіх готових тем розділу (до 25 штук)."),
